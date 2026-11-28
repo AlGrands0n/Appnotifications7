@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">مومنتو</string>
+    <string name="tagline">تذكّر ما يهمّ</string>
+
+    <!-- Navigation -->
+    <string name="nav_dashboard">لوحة التحكم</string>
+    <string name="nav_all">كل التذكيرات</string>
+    <string name="nav_today">اليوم</string>
+    <string name="nav_upcoming">القادمة</string>
+    <string name="nav_calendar">التقويم</string>
+    <string name="nav_recurring">المتكررة</string>
+    <string name="nav_important">المهمة</string>
+    <string name="nav_favorites">المفضلة</string>
+    <string name="nav_completed">المكتملة</string>
+    <string name="nav_overdue">المتأخرة</string>
+    <string name="nav_categories">الفئات</string>
+    <string name="nav_archive">الأرشيف</string>
+    <string name="nav_trash">المهملات</string>
+    <string name="nav_settings">الإعدادات</string>
+    <string name="nav_reminder">تذكير جديد</string>
+
+    <!-- Common actions -->
+    <string name="action_menu">القائمة</string>
+    <string name="action_back">رجوع</string>
+    <string name="action_save">حفظ</string>
+    <string name="action_cancel">إلغاء</string>
+    <string name="action_ok">حسنًا</string>
+    <string name="action_edit">تعديل</string>
+    <string name="action_delete">حذف</string>
+    <string name="action_delete_forever">حذف نهائي</string>
+    <string name="action_archive">أرشفة</string>
+    <string name="action_restore">استعادة</string>
+    <string name="action_move_to_trash">نقل إلى المهملات</string>
+    <string name="action_complete">إنجاز</string>
+    <string name="action_undo">تراجع</string>
+    <string name="action_clear">مسح</string>
+    <string name="action_pause">إيقاف مؤقت</string>
+    <string name="action_resume">استئناف</string>
+    <string name="action_fix">إصلاح</string>
+    <string name="action_quick_add">تذكير جديد</string>
+    <string name="action_skip_occurrence">تخطي هذا التكرار</string>
+    <string name="action_snooze_default">غفوة %1$d د</string>
+
+    <!-- Alarm screen -->
+    <string name="alarm_title">تذكير</string>
+    <string name="alarm_snooze">غفوة %1$d د</string>
+    <string name="alarm_dismiss">إغلاق</string>
+
+    <!-- Greetings -->
+    <string name="greeting_morning">صباح الخير</string>
+    <string name="greeting_afternoon">طاب يومك</string>
+    <string name="greeting_evening">مساء الخير</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_today">اليوم</string>
+    <string name="dashboard_next">التالي</string>
+    <string name="dashboard_next_none">لا يوجد شيء مجدول</string>
+    <string name="dashboard_overdue">متأخر</string>
+    <string name="dashboard_important">مهم</string>
+    <string name="dashboard_recent">أُضيفت مؤخرًا</string>
+    <string name="dashboard_progress">أُنجز %1$d%% · متبقٍ %2$d</string>
+    <string name="dashboard_today_count">اليوم</string>
+    <string name="dashboard_overdue_count">متأخرة</string>
+    <string name="dashboard_today_empty">لا شيء مخطط لليوم</string>
+    <string name="dashboard_permissions_warning">بعض أذونات المنبّه مفقودة</string>
+
+    <!-- Countdown -->
+    <string name="countdown_now">الآن</string>
+    <string name="countdown_m">%1$d د</string>
+    <string name="countdown_hm">%1$d س %2$d د</string>
+    <string name="countdown_dh">%1$d ي %2$d س</string>
+
+    <!-- Snackbars and confirmations -->
+    <string name="snackbar_completed">تم إنجاز التذكير</string>
+    <string name="confirm_trash_title">النقل إلى المهملات؟</string>
+    <string name="confirm_trash_body">سينتقل التذكير إلى المهملات.</string>
+    <string name="confirm_forever_title">حذف نهائي؟</string>
+    <string name="confirm_forever_body">لا يمكن التراجع عن هذا الإجراء.</string>
+
+    <!-- Lists -->
+    <string name="list_search_hint">ابحث في التذكيرات</string>
+    <string name="list_empty_title">لا شيء هنا</string>
+    <string name="list_empty_body">لا يوجد شيء لعرضه هنا بعد.</string>
+
+    <!-- Detail -->
+    <string name="detail_when">الموعد</string>
+    <string name="detail_repeat">التكرار</string>
+    <string name="detail_alerts">التنبيهات</string>
+    <string name="detail_status">الحالة</string>
+    <string name="detail_description">الوصف</string>
+    <string name="detail_notes">ملاحظات</string>
+    <string name="detail_completed_count">مكتمل</string>
+    <string name="detail_not_found">التذكير غير موجود</string>
+    <string name="detail_not_found_body">ربما تم حذفه.</string>
+
+    <!-- Editor -->
+    <string name="editor_new_title">تذكير جديد</string>
+    <string name="editor_edit_title">تعديل التذكير</string>
+    <string name="editor_title_label">العنوان</string>
+    <string name="editor_title_required">العنوان مطلوب</string>
+    <string name="editor_description_label">الوصف</string>
+    <string name="editor_notes_label">ملاحظات</string>
+    <string name="editor_category_label">الفئة</string>
+    <string name="editor_color_label">اللون</string>
+    <string name="editor_priority_label">الأولوية</string>
+    <string name="editor_favorite">مفضلة</string>
+    <string name="editor_all_day">طوال اليوم</string>
+    <string name="editor_schedule_label">الجدولة</string>
+    <string name="editor_repeat_label">التكرار</string>
+    <string name="editor_interval_label">كل</string>
+    <string name="editor_until">حتى %1$s</string>
+    <string name="editor_no_end_date">بدون تاريخ انتهاء</string>
+    <string name="editor_alerts_label">التنبيهات</string>
+
+    <!-- Common -->
+    <string name="common_all_day">طوال اليوم</string>
+    <string name="favorite_label">مفضلة</string>
+
+    <!-- Alerts -->
+    <string name="alert_none">بدون تنبيهات</string>
+    <string name="alert_at_time">عند الموعد</string>
+    <string name="alert_before_minutes">قبل %1$d دقيقة</string>
+
+    <!-- Repeat -->
+    <string name="repeat_none">لا يتكرر</string>
+    <string name="repeat_daily">يوميًا</string>
+    <string name="repeat_weekdays">أيام العمل</string>
+    <string name="repeat_weekends">عطلة نهاية الأسبوع</string>
+    <string name="repeat_weekly">أسبوعيًا</string>
+    <string name="repeat_selected_days">أيام محددة</string>
+    <string name="repeat_biweekly">كل أسبوعين</string>
+    <string name="repeat_monthly">شهريًا</string>
+    <string name="repeat_yearly">سنويًا</string>
+    <string name="repeat_every_days">كل %1$d أيام</string>
+    <string name="repeat_every_weeks">كل %1$d أسابيع</string>
+    <string name="repeat_every_months">كل %1$d أشهر</string>
+
+    <!-- Priority -->
+    <string name="priority_low">منخفضة</string>
+    <string name="priority_normal">عادية</string>
+    <string name="priority_high">مرتفعة</string>
+    <string name="priority_urgent">عاجلة</string>
+
+    <!-- Reminder states -->
+    <string name="state_pending">قادم</string>
+    <string name="state_overdue">متأخر</string>
+    <string name="state_done">منجز</string>
+    <string name="state_paused">متوقف مؤقتًا</string>
+
+    <!-- Calendar -->
+    <string name="calendar_today">اليوم</string>
+    <string name="calendar_previous">الشهر السابق</string>
+    <string name="calendar_next">الشهر التالي</string>
+    <string name="calendar_all_categories">الكل</string>
+    <string name="calendar_no_events">لا توجد تذكيرات في هذا اليوم</string>
+
+    <!-- Categories -->
+    <string name="categories_count">%1$d تذكير نشط</string>
+    <string name="categories_empty_title">لا توجد فئات</string>
+    <string name="categories_empty_body">أضف فئة لتنظيم تذكيراتك.</string>
+    <string name="category_new_title">فئة جديدة</string>
+    <string name="category_edit_title">تعديل الفئة</string>
+    <string name="category_name_label">الاسم</string>
+    <string name="category_name_required">الاسم مطلوب</string>
+    <string name="category_delete_title">حذف الفئة؟</string>
+    <string name="category_delete_body">ستنتقل تذكيراتها إلى فئة شخصي.</string>
+    <string name="cat_personal">شخصي</string>
+    <string name="cat_work">العمل</string>
+    <string name="cat_study">الدراسة</string>
+    <string name="cat_important_events">مناسبات مهمة</string>
+    <string name="cat_meetings">الاجتماعات</string>
+    <string name="cat_health">الصحة</string>
+    <string name="cat_family">العائلة</string>
+    <string name="cat_shopping">التسوق</string>
+    <string name="cat_bills">الفواتير</string>
+    <string name="cat_travel">السفر</string>
+
+    <!-- Settings -->
+    <string name="settings_appearance">المظهر</string>
+    <string name="settings_theme">السمة</string>
+    <string name="theme_system">النظام</string>
+    <string name="theme_light">فاتح</string>
+    <string name="theme_dark">داكن</string>
+    <string name="settings_language">اللغة</string>
+    <string name="language_arabic">العربية</string>
+    <string name="language_english">English</string>
+    <string name="settings_alarms">المنبهات</string>
+    <string name="settings_snooze">مدة الغفوة</string>
+    <string name="settings_minutes">%1$d د</string>
+    <string name="settings_permissions">الأذونات</string>
+    <string name="perm_notifications">الإشعارات</string>
+    <string name="perm_exact_alarms">المنبهات الدقيقة</string>
+    <string name="perm_battery">تحسين البطارية</string>
+    <string name="perm_fullscreen">ملء الشاشة للمنبهات</string>
+    <string name="perm_granted">مسموح</string>
+    <string name="perm_missing">غير مسموح</string>
+    <string name="settings_oem_note">بعض شركات الهواتف توقف التطبيقات في الخلفية بقوة. إذا تأخرت المنبهات، اسمح لمومنتو بالعمل دون قيود في إعدادات البطارية.</string>
+
+    <!-- Notifications and channels -->
+    <string name="notif_action_complete">إنجاز</string>
+    <string name="notif_action_snooze">غفوة %1$d د</string>
+    <string name="notif_action_dismiss">إغلاق</string>
+    <string name="channel_alarms">المنبهات</string>
+    <string name="channel_alarms_desc">تذكيرات عاجلة تعمل كمنبّه</string>
+    <string name="channel_reminders">التذكيرات</string>
+    <string name="channel_reminders_desc">إشعارات التذكير العادية</string>
+</resources>

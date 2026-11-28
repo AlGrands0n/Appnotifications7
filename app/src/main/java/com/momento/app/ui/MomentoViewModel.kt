@@ -1,0 +1,143 @@
+package com.momento.app.ui
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.momento.app.MomentoApp
+import com.momento.app.data.ReminderRepository
+import com.momento.app.domain.Category
+import com.momento.app.domain.Dashboard
+import com.momento.app.domain.DayEntry
+import com.momento.app.domain.Planner
+import com.momento.app.domain.Reminder
+import com.momento.app.domain.ReminderItem
+import com.momento.app.domain.ReminderStatus
+import com.momento.app.settings.AppPrefs
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** Everything the screens need, computed once per change or every 30 seconds. */
+data class Snapshot(
+    val now: Instant,
+    val reminders: List<Reminder>,
+    val completions: Map<Long, Set<Long>>,
+    val exclusions: Map<Long, Set<Long>>,
+    val items: List<ReminderItem>,
+) {
+    companion object {
+        val EMPTY = Snapshot(Instant.EPOCH, emptyList(), emptyMap(), emptyMap(), emptyList())
+    }
+}
+
+class MomentoViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val container = (application as MomentoApp).container
+    private val repo: ReminderRepository = container.repository
+    private val zone: ZoneId = ZoneId.systemDefault()
+
+    val settings: StateFlow<AppPrefs> = container.settings.flow
+
+    private val ticks: Flow<Unit> = flow {
+        while (true) {
+            emit(Unit)
+            delay(30_000L)
+        }
+    }
+
+    val snapshot: StateFlow<Snapshot> = combine(
+        repo.reminders,
+        repo.completions,
+        repo.exclusions,
+        ticks,
+    ) { reminders, completions, exclusions, _ ->
+        val now = Instant.now()
+        Snapshot(
+            now = now,
+            reminders = reminders,
+            completions = completions,
+            exclusions = exclusions,
+            items = Planner.items(reminders, completions, exclusions, now, zone),
+        )
+    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, Snapshot.EMPTY)
+
+    val categories: StateFlow<List<Category>> =
+        repo.categories.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val dashboard: StateFlow<Dashboard> = snapshot
+        .map { s -> Planner.dashboard(s.items, s.now, zone) }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, Planner.dashboard(emptyList(), Instant.EPOCH, zone))
+
+    suspend fun entriesBetween(from: LocalDate, to: LocalDate): Map<LocalDate, List<DayEntry>> =
+        withContext(Dispatchers.Default) {
+            Planner.entriesBetween(snapshot.value.items, from, to, zone)
+        }
+
+    suspend fun loadReminder(id: Long): Reminder? = repo.loadReminder(id)
+
+    fun saveReminder(reminder: Reminder, onSaved: () -> Unit) {
+        viewModelScope.launch {
+            repo.save(reminder)
+            onSaved()
+        }
+    }
+
+    fun complete(id: Long, epochDay: Long) {
+        viewModelScope.launch { repo.complete(id, epochDay) }
+    }
+
+    fun undoCompletion(id: Long, epochDay: Long) {
+        viewModelScope.launch { repo.undoCompletion(id, epochDay) }
+    }
+
+    fun skipOccurrence(id: Long, epochDay: Long) {
+        viewModelScope.launch { repo.skipOccurrence(id, epochDay) }
+    }
+
+    fun snooze(id: Long, epochDay: Long) {
+        repo.snooze(id, epochDay, settings.value.snoozeMinutes)
+    }
+
+    fun toggleFavorite(id: Long) {
+        viewModelScope.launch { repo.toggleFavorite(id) }
+    }
+
+    fun setPaused(id: Long, paused: Boolean) {
+        viewModelScope.launch { repo.setPaused(id, paused) }
+    }
+
+    fun setStatus(id: Long, status: ReminderStatus) {
+        viewModelScope.launch { repo.setStatus(id, status) }
+    }
+
+    fun deleteForever(id: Long) {
+        viewModelScope.launch { repo.permanentlyDelete(id) }
+    }
+
+    fun saveCategory(category: Category) {
+        viewModelScope.launch { repo.saveCategory(category) }
+    }
+
+    fun deleteCategory(id: Long) {
+        viewModelScope.launch { repo.deleteCategory(id) }
+    }
+
+    fun updateSettings(transform: (AppPrefs) -> AppPrefs) {
+        container.settings.update(transform)
+    }
+}

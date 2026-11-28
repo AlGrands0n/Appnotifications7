@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MOMENTO</string>
+    <string name="tagline">Remember what matters</string>
+
+    <!-- Navigation -->
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_all">All reminders</string>
+    <string name="nav_today">Today</string>
+    <string name="nav_upcoming">Upcoming</string>
+    <string name="nav_calendar">Calendar</string>
+    <string name="nav_recurring">Recurring</string>
+    <string name="nav_important">Important</string>
+    <string name="nav_favorites">Favorites</string>
+    <string name="nav_completed">Completed</string>
+    <string name="nav_overdue">Overdue</string>
+    <string name="nav_categories">Categories</string>
+    <string name="nav_archive">Archive</string>
+    <string name="nav_trash">Trash</string>
+    <string name="nav_settings">Settings</string>
+    <string name="nav_reminder">New reminder</string>
+
+    <!-- Common actions -->
+    <string name="action_menu">Menu</string>
+    <string name="action_back">Back</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_ok">OK</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_delete_forever">Delete forever</string>
+    <string name="action_archive">Archive</string>
+    <string name="action_restore">Restore</string>
+    <string name="action_move_to_trash">Move to trash</string>
+    <string name="action_complete">Complete</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_fix">Fix</string>
+    <string name="action_quick_add">New reminder</string>
+    <string name="action_skip_occurrence">Skip this occurrence</string>
+    <string name="action_snooze_default">Snooze %1$d min</string>
+
+    <!-- Alarm screen -->
+    <string name="alarm_title">Reminder</string>
+    <string name="alarm_snooze">Snooze %1$d min</string>
+    <string name="alarm_dismiss">Dismiss</string>
+
+    <!-- Greetings -->
+    <string name="greeting_morning">Good morning</string>
+    <string name="greeting_afternoon">Good afternoon</string>
+    <string name="greeting_evening">Good evening</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_today">Today</string>
+    <string name="dashboard_next">Next up</string>
+    <string name="dashboard_next_none">Nothing scheduled</string>
+    <string name="dashboard_overdue">Overdue</string>
+    <string name="dashboard_important">Important</string>
+    <string name="dashboard_recent">Recently added</string>
+    <string name="dashboard_progress">%1$d%% done · %2$d pending</string>
+    <string name="dashboard_today_count">Today</string>
+    <string name="dashboard_overdue_count">Overdue</string>
+    <string name="dashboard_today_empty">Nothing planned for today</string>
+    <string name="dashboard_permissions_warning">Some alarm permissions are missing</string>
+
+    <!-- Countdown -->
+    <string name="countdown_now">Now</string>
+    <string name="countdown_m">%1$d min</string>
+    <string name="countdown_hm">%1$dh %2$dm</string>
+    <string name="countdown_dh">%1$dd %2$dh</string>
+
+    <!-- Snackbars and confirmations -->
+    <string name="snackbar_completed">Reminder completed</string>
+    <string name="confirm_trash_title">Move to trash?</string>
+    <string name="confirm_trash_body">The reminder will move to the trash.</string>
+    <string name="confirm_forever_title">Delete forever?</string>
+    <string name="confirm_forever_body">This cannot be undone.</string>
+
+    <!-- Lists -->
+    <string name="list_search_hint">Search reminders</string>
+    <string name="list_empty_title">Nothing here</string>
+    <string name="list_empty_body">Nothing to show here yet.</string>
+
+    <!-- Detail -->
+    <string name="detail_when">When</string>
+    <string name="detail_repeat">Repeat</string>
+    <string name="detail_alerts">Alerts</string>
+    <string name="detail_status">Status</string>
+    <string name="detail_description">Description</string>
+    <string name="detail_notes">Notes</string>
+    <string name="detail_completed_count">Completed</string>
+    <string name="detail_not_found">Reminder not found</string>
+    <string name="detail_not_found_body">It may have been deleted.</string>
+
+    <!-- Editor -->
+    <string name="editor_new_title">New reminder</string>
+    <string name="editor_edit_title">Edit reminder</string>
+    <string name="editor_title_label">Title</string>
+    <string name="editor_title_required">Title is required</string>
+    <string name="editor_description_label">Description</string>
+    <string name="editor_notes_label">Notes</string>
+    <string name="editor_category_label">Category</string>
+    <string name="editor_color_label">Color</string>
+    <string name="editor_priority_label">Priority</string>
+    <string name="editor_favorite">Favorite</string>
+    <string name="editor_all_day">All day</string>
+    <string name="editor_schedule_label">Schedule</string>
+    <string name="editor_repeat_label">Repeat</string>
+    <string name="editor_interval_label">Every</string>
+    <string name="editor_until">Until %1$s</string>
+    <string name="editor_no_end_date">No end date</string>
+    <string name="editor_alerts_label">Alerts</string>
+
+    <!-- Common -->
+    <string name="common_all_day">All day</string>
+    <string name="favorite_label">Favorite</string>
+
+    <!-- Alerts -->
+    <string name="alert_none">No alerts</string>
+    <string name="alert_at_time">At time</string>
+    <string name="alert_before_minutes">%1$d min before</string>
+
+    <!-- Repeat -->
+    <string name="repeat_none">Does not repeat</string>
+    <string name="repeat_daily">Daily</string>
+    <string name="repeat_weekdays">Weekdays</string>
+    <string name="repeat_weekends">Weekends</string>
+    <string name="repeat_weekly">Weekly</string>
+    <string name="repeat_selected_days">Selected days</string>
+    <string name="repeat_biweekly">Every 2 weeks</string>
+    <string name="repeat_monthly">Monthly</string>
+    <string name="repeat_yearly">Yearly</string>
+    <string name="repeat_every_days">Every %1$d days</string>
+    <string name="repeat_every_weeks">Every %1$d weeks</string>
+    <string name="repeat_every_months">Every %1$d months</string>
+
+    <!-- Priority -->
+    <string name="priority_low">Low</string>
+    <string name="priority_normal">Normal</string>
+    <string name="priority_high">High</string>
+    <string name="priority_urgent">Urgent</string>
+
+    <!-- Reminder states -->
+    <string name="state_pending">Upcoming</string>
+    <string name="state_overdue">Overdue</string>
+    <string name="state_done">Done</string>
+    <string name="state_paused">Paused</string>
+
+    <!-- Calendar -->
+    <string name="calendar_today">Today</string>
+    <string name="calendar_previous">Previous month</string>
+    <string name="calendar_next">Next month</string>
+    <string name="calendar_all_categories">All</string>
+    <string name="calendar_no_events">No reminders on this day</string>
+
+    <!-- Categories -->
+    <string name="categories_count">%1$d active reminders</string>
+    <string name="categories_empty_title">No categories</string>
+    <string name="categories_empty_body">Add a category to organize your reminders.</string>
+    <string name="category_new_title">New category</string>
+    <string name="category_edit_title">Edit category</string>
+    <string name="category_name_label">Name</string>
+    <string name="category_name_required">Name is required</string>
+    <string name="category_delete_title">Delete category?</string>
+    <string name="category_delete_body">Its reminders will move to Personal.</string>
+    <string name="cat_personal">Personal</string>
+    <string name="cat_work">Work</string>
+    <string name="cat_study">Study</string>
+    <string name="cat_important_events">Important events</string>
+    <string name="cat_meetings">Meetings</string>
+    <string name="cat_health">Health</string>
+    <string name="cat_family">Family</string>
+    <string name="cat_shopping">Shopping</string>
+    <string name="cat_bills">Bills</string>
+    <string name="cat_travel">Travel</string>
+
+    <!-- Settings -->
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="settings_language">Language</string>
+    <string name="language_arabic">Arabic</string>
+    <string name="language_english">English</string>
+    <string name="settings_alarms">Alarms</string>
+    <string name="settings_snooze">Snooze duration</string>
+    <string name="settings_minutes">%1$d min</string>
+    <string name="settings_permissions">Permissions</string>
+    <string name="perm_notifications">Notifications</string>
+    <string name="perm_exact_alarms">Exact alarms</string>
+    <string name="perm_battery">Battery optimization</string>
+    <string name="perm_fullscreen">Full-screen alarms</string>
+    <string name="perm_granted">Allowed</string>
+    <string name="perm_missing">Not allowed</string>
+    <string name="settings_oem_note">Some phone makers stop background apps aggressively. If alarms arrive late, allow MOMENTO to run unrestricted in the battery settings.</string>
+
+    <!-- Notifications and channels -->
+    <string name="notif_action_complete">Complete</string>
+    <string name="notif_action_snooze">Snooze %1$d min</string>
+    <string name="notif_action_dismiss">Dismiss</string>
+    <string name="channel_alarms">Alarms</string>
+    <string name="channel_alarms_desc">Urgent reminders that ring like alarms</string>
+    <string name="channel_reminders">Reminders</string>
+    <string name="channel_reminders_desc">Regular reminder notifications</string>
+</resources>
