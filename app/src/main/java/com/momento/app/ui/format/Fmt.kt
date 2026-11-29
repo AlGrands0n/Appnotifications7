@@ -1,6 +1,8 @@
 package com.momento.app.ui.format
 
 import com.momento.app.domain.Occurrence
+import com.momento.app.settings.ClockStyle
+import com.momento.app.settings.TimeFormat
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -15,8 +17,12 @@ object Fmt {
     fun clock(time: LocalTime, locale: Locale): String =
         time.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.MEDIUM).withLocale(locale))
 
-    fun time(time: LocalTime, locale: Locale): String =
-        time.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale))
+    /** Short time, honouring the user's 12-hour or 24-hour choice (or the device setting). */
+    fun time(time: LocalTime, locale: Locale): String = when (ClockStyle.mode) {
+        TimeFormat.H24 -> time.format(DateTimeFormatter.ofPattern("HH:mm", locale))
+        TimeFormat.H12 -> time.format(DateTimeFormatter.ofPattern("h:mm a", locale))
+        TimeFormat.SYSTEM -> time.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale))
+    }
 
     fun dayShort(day: LocalDate, locale: Locale): String =
         day.format(DateTimeFormatter.ofPattern("EEE d MMM", locale))

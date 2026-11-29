@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.momento.app.MomentoApp
 import com.momento.app.data.ImportSummary
 import com.momento.app.data.ReminderRepository
+import com.momento.app.domain.AudioAsset
+import com.momento.app.domain.AudioCategory
 import com.momento.app.domain.BackupCodec
 import com.momento.app.domain.BackupData
 import com.momento.app.domain.BackupParseResult
@@ -13,6 +15,7 @@ import com.momento.app.domain.Category
 import com.momento.app.domain.Dashboard
 import com.momento.app.domain.DayEntry
 import com.momento.app.domain.IcsExporter
+import com.momento.app.domain.PinHasher
 import com.momento.app.domain.Planner
 import com.momento.app.domain.Reminder
 import com.momento.app.domain.ReminderItem
@@ -26,6 +29,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -84,10 +88,16 @@ class MomentoViewModel(application: Application) : AndroidViewModel(application)
     val categories: StateFlow<List<Category>> =
         repo.categories.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    val audio: StateFlow<List<AudioAsset>> =
+        repo.audio.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
     val dashboard: StateFlow<Dashboard> = snapshot
         .map { s -> Planner.dashboard(s.items, s.now, zone) }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, Planner.dashboard(emptyList(), Instant.EPOCH, zone))
+
+    /** True while the app lock is showing. Only ever true when a PIN is set. */
+    val locked: StateFlow<Boolean> = container.locked.asStateFlow()
 
     suspend fun entriesBetween(from: LocalDate, to: LocalDate): Map<LocalDate, List<DayEntry>> =
         withContext(Dispatchers.Default) {
@@ -166,6 +176,16 @@ class MomentoViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch { repo.setStatus(id, status) }
     }
 
+    /** Bulk action: completes each (reminder, day) pair. */
+    fun completeAll(occurrences: List<Pair<Long, Long>>) {
+        viewModelScope.launch { occurrences.forEach { (id, day) -> repo.complete(id, day) } }
+    }
+
+    /** Bulk action: moves every reminder in [ids] to [status] (archive, trash or restore). */
+    fun setStatusAll(ids: Set<Long>, status: ReminderStatus) {
+        viewModelScope.launch { ids.forEach { repo.setStatus(it, status) } }
+    }
+
     fun deleteForever(id: Long) {
         viewModelScope.launch { repo.permanentlyDelete(id) }
     }
@@ -178,7 +198,51 @@ class MomentoViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch { repo.deleteCategory(id) }
     }
 
+    // Audio library
+
+    /** Stores a sound the user picked. The caller has already persisted its read permission. */
+    suspend fun importAudio(asset: AudioAsset): Long = repo.importAudio(asset)
+
+    fun renameAudio(id: Long, name: String) {
+        viewModelScope.launch { repo.renameAudio(id, name) }
+    }
+
+    fun setAudioCategory(id: Long, category: AudioCategory) {
+        viewModelScope.launch { repo.setAudioCategory(id, category) }
+    }
+
+    fun deleteAudio(id: Long) {
+        viewModelScope.launch { repo.deleteAudio(id) }
+    }
+
+    // App lock and PIN
+
+    /** Locks the app when a PIN is set. Called when the app goes to the background. */
+    fun lockIfPinSet() {
+        if (settings.value.isPinSet) container.locked.value = true
+    }
+
+    fun unlock() {
+        container.locked.value = false
+    }
+
+    suspend fun verifyPin(pin: String): Boolean = withContext(Dispatchers.Default) {
+        PinHasher.verify(pin, settings.value.pinHash)
+    }
+
+    /** Stores a new PIN. The PIN must already pass [PinHasher.isValidPin]. */
+    suspend fun setPin(pin: String) {
+        val hash = withContext(Dispatchers.Default) { PinHasher.hash(pin) }
+        updateSettings { it.copy(pinHash = hash) }
+    }
+
+    fun clearPin() {
+        updateSettings { it.copy(pinHash = "", biometricUnlock = false) }
+        container.locked.value = false
+    }
+
     fun updateSettings(transform: (AppPrefs) -> AppPrefs) {
         container.settings.update(transform)
+        container.dailySummary.sync(container.settings.current())
     }
 }
