@@ -12,6 +12,13 @@ import com.momento.app.R
 object Channels {
     const val ALARMS = "momento_alarms_v1"
     const val REMINDERS = "momento_reminders_v1"
+    const val SUMMARY = "momento_summary_v1"
+
+    /**
+     * Used by reminders with their own imported sound. The notification itself is
+     * silent; the sound plays in the alarm screen instead, so it does not play twice.
+     */
+    const val CUSTOM_AUDIO = "momento_custom_audio_v1"
 
     fun createAll(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
@@ -48,6 +55,27 @@ object Channels {
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
         }
 
-        manager.createNotificationChannels(listOf(alarms, reminders))
+        val summary = NotificationChannel(
+            SUMMARY,
+            context.getString(R.string.channel_summary),
+            NotificationManager.IMPORTANCE_DEFAULT,
+        ).apply {
+            description = context.getString(R.string.channel_summary_desc)
+            lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+        }
+
+        val customAudio = NotificationChannel(
+            CUSTOM_AUDIO,
+            context.getString(R.string.channel_custom_audio),
+            NotificationManager.IMPORTANCE_HIGH,
+        ).apply {
+            description = context.getString(R.string.channel_custom_audio_desc)
+            setSound(null, null)
+            enableVibration(true)
+            vibrationPattern = longArrayOf(0L, 800L, 400L, 800L)
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+        }
+
+        manager.createNotificationChannels(listOf(alarms, reminders, summary, customAudio))
     }
 }

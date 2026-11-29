@@ -12,6 +12,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.momento.app.MainActivity
 import com.momento.app.R
+import com.momento.app.domain.DailySummary
 import com.momento.app.domain.Palette
 import com.momento.app.domain.Priority
 import com.momento.app.domain.Reminder
@@ -47,7 +48,11 @@ class Notifier(private val context: Context) {
         )
         val body = if (reminder.description.isNotBlank()) reminder.description else timeText
         val urgentChannel = reminder.priority >= Priority.HIGH
-        val channelId = if (urgentChannel) Channels.ALARMS else Channels.REMINDERS
+        val channelId = when {
+            reminder.audioId != null -> Channels.CUSTOM_AUDIO
+            urgentChannel -> Channels.ALARMS
+            else -> Channels.REMINDERS
+        }
         val category = if (urgentChannel) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_REMINDER
 
         val fullScreen = Intent(context, AlarmActivity::class.java)
@@ -96,6 +101,38 @@ class Notifier(private val context: Context) {
             )
 
         NotificationManagerCompat.from(context).notify(id, builder.build())
+    }
+
+    /** Posts the day's counts. The summary replaces the previous one, so it never stacks. */
+    @SuppressLint("MissingPermission")
+    fun showDailySummary(summary: DailySummary) {
+        if (!canPost()) return
+        val text = context.getString(
+            R.string.summary_notif_text,
+            summary.done,
+            summary.total,
+            summary.missed,
+            summary.tomorrow,
+        )
+        val open = Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val openPi = PendingIntent.getActivity(
+            context,
+            DailySummaryScheduler.NOTIFICATION_ID,
+            open,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val notification = NotificationCompat.Builder(context, Channels.SUMMARY)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setColor(Palette.colors[0])
+            .setContentTitle(context.getString(R.string.summary_notif_title))
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setAutoCancel(true)
+            .setContentIntent(openPi)
+            .build()
+        NotificationManagerCompat.from(context).notify(DailySummaryScheduler.NOTIFICATION_ID, notification)
     }
 
     fun cancel(reminderId: Long, epochDay: Long) {

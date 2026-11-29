@@ -2,6 +2,7 @@ package com.momento.app.ui.alarm
 
 import android.content.Context
 import android.os.Build
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -36,6 +37,7 @@ import com.momento.app.AppContainer
 import com.momento.app.MomentoApp
 import com.momento.app.R
 import com.momento.app.alarm.AlarmScheduler
+import com.momento.app.audio.AudioPlayback
 import com.momento.app.domain.Reminder
 import com.momento.app.settings.LocaleHelper
 import com.momento.app.ui.components.currentLocale
@@ -55,8 +57,17 @@ import kotlinx.coroutines.launch
  */
 class AlarmActivity : ComponentActivity() {
 
+    /** Plays the reminder's own sound. Null once the screen is gone, so late results are ignored. */
+    private var playback: AudioPlayback? = null
+
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleHelper.wrap(newBase))
+    }
+
+    override fun onDestroy() {
+        playback?.stop()
+        playback = null
+        super.onDestroy()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -74,6 +85,23 @@ class AlarmActivity : ComponentActivity() {
 
         val container = (application as MomentoApp).container
         val snoozeMinutes = container.settings.current().snoozeMinutes
+
+        // Custom sounds play here, not in the notification, so the notification is silent for them.
+        val player = AudioPlayback(this)
+        playback = player
+        container.appScope.launch {
+            val reminder = container.repository.loadReminder(reminderId) ?: return@launch
+            val asset = reminder.audioId?.let { container.repository.loadAudio(it) } ?: return@launch
+            val prefs = container.settings.current()
+            runOnUiThread {
+                player.play(
+                    uri = Uri.parse(asset.uri),
+                    volumePercent = prefs.alarmVolumePercent,
+                    loop = prefs.audioLoop,
+                    fadeInSeconds = prefs.fadeInSeconds,
+                )
+            }
+        }
 
         setContent {
             MomentoTheme(darkTheme = true) {
