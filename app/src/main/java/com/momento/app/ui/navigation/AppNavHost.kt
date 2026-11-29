@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.CheckCircle
@@ -51,6 +52,7 @@ import com.momento.app.ui.screens.DetailScreen
 import com.momento.app.ui.screens.EditorScreen
 import com.momento.app.ui.screens.ListScreen
 import com.momento.app.ui.screens.SettingsScreen
+import com.momento.app.ui.screens.StatisticsScreen
 import kotlinx.coroutines.launch
 
 object Routes {
@@ -58,6 +60,7 @@ object Routes {
     const val LIST = "list/{kind}/{categoryId}"
     const val CALENDAR = "calendar"
     const val CATEGORIES = "categories"
+    const val STATISTICS = "statistics"
     const val SETTINGS = "settings"
     const val DETAIL = "detail/{id}"
     const val EDITOR = "editor?id={id}&day={day}"
@@ -102,6 +105,7 @@ private val drawerEntries = listOf(
     DrawerEntry(R.string.nav_categories, Icons.Filled.Category, Routes.CATEGORIES, Routes.CATEGORIES),
     DrawerEntry(R.string.nav_archive, Icons.Filled.Archive, Routes.list(ListKind.ARCHIVE), "list/ARCHIVE"),
     DrawerEntry(R.string.nav_trash, Icons.Filled.Delete, Routes.list(ListKind.TRASH), "list/TRASH"),
+    DrawerEntry(R.string.nav_statistics, Icons.Filled.BarChart, Routes.STATISTICS, Routes.STATISTICS),
     DrawerEntry(R.string.nav_settings, Icons.Filled.Settings, Routes.SETTINGS, Routes.SETTINGS),
 )
 
@@ -202,6 +206,10 @@ fun AppRoot(vm: MomentoViewModel, openReminderId: Long, onOpenHandled: () -> Uni
                     onMenu = openDrawer,
                     onOpenCategory = { id -> navController.navigate(Routes.list(ListKind.CATEGORY, id)) },
                 )
+            }
+
+            composable(Routes.STATISTICS) {
+                StatisticsScreen(vm = vm, onMenu = openDrawer)
             }
 
             composable(Routes.SETTINGS) {

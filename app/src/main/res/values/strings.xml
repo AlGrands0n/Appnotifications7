@@ -205,4 +205,21 @@
     <string name="channel_alarms_desc">Urgent reminders that ring like alarms</string>
     <string name="channel_reminders">Reminders</string>
     <string name="channel_reminders_desc">Regular reminder notifications</string>
+
+    <!-- Statistics and export -->
+    <string name="nav_statistics">Statistics</string>
+    <string name="stats_range_7">Last 7 days</string>
+    <string name="stats_range_30">Last 30 days</string>
+    <string name="stats_range_month">This month so far</string>
+    <string name="stats_completion">Completion</string>
+    <string name="stats_percent_value">%1$d%%</string>
+    <string name="stats_scheduled">Scheduled</string>
+    <string name="stats_completed">Completed</string>
+    <string name="stats_missed">Missed</string>
+    <string name="stats_note">Missed counts open occurrences on days before today. Paused, archived and excluded occurrences are not counted.</string>
+    <string name="settings_data">Data</string>
+    <string name="settings_export_ics">Export calendar (.ics)</string>
+    <string name="settings_export_note">Exports occurrences from 30 days ago to one year ahead.</string>
+    <string name="export_done">Calendar exported</string>
+    <string name="export_failed">Export failed</string>
 </resources>

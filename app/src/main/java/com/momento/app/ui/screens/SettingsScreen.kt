@@ -43,6 +43,12 @@ import com.momento.app.ui.MomentoViewModel
 import com.momento.app.ui.components.MomentoTopBar
 import com.momento.app.ui.components.SectionTitle
 import com.momento.app.ui.components.rememberPermissionSnapshot
+import android.widget.Toast
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private val SNOOZE_CHOICES = listOf(5, 10, 15, 30)
 
@@ -51,6 +57,28 @@ fun SettingsScreen(vm: MomentoViewModel, onMenu: () -> Unit) {
     val prefs by vm.settings.collectAsState()
     val permissions = rememberPermissionSnapshot()
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/calendar"),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val ok = runCatching {
+                    val text = vm.exportIcs()
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openOutputStream(uri)
+                            ?.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+                            ?: error("No output stream for the chosen file")
+                    }
+                }.isSuccess
+                Toast.makeText(
+                    context,
+                    if (ok) R.string.export_done else R.string.export_failed,
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+        }
+    }
 
     val themeLabels = mapOf(
         ThemeMode.SYSTEM to stringResource(R.string.theme_system),
@@ -124,6 +152,20 @@ fun SettingsScreen(vm: MomentoViewModel, onMenu: () -> Unit) {
                             )
                         }
                     }
+                }
+            }
+
+            item { SectionTitle(stringResource(R.string.settings_data)) }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { exportLauncher.launch("momento-calendar.ics") }) {
+                        Text(stringResource(R.string.settings_export_ics))
+                    }
+                    Text(
+                        text = stringResource(R.string.settings_export_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
 

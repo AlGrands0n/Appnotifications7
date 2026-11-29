@@ -8,6 +8,7 @@ import com.momento.app.data.ReminderRepository
 import com.momento.app.domain.Category
 import com.momento.app.domain.Dashboard
 import com.momento.app.domain.DayEntry
+import com.momento.app.domain.IcsExporter
 import com.momento.app.domain.Planner
 import com.momento.app.domain.Reminder
 import com.momento.app.domain.ReminderItem
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -89,6 +91,23 @@ class MomentoViewModel(application: Application) : AndroidViewModel(application)
         }
 
     suspend fun loadReminder(id: Long): Reminder? = repo.loadReminder(id)
+
+    /** Builds the calendar export: occurrences from 30 days ago to one year ahead of today. */
+    suspend fun exportIcs(): String {
+        val reminders = repo.reminders.first()
+        val exclusions = repo.exclusions.first()
+        val today = LocalDate.now(zone)
+        return withContext(Dispatchers.Default) {
+            IcsExporter.export(
+                reminders = reminders,
+                exclusions = exclusions,
+                from = today.minusDays(30),
+                to = today.plusYears(1),
+                zone = zone,
+                now = Instant.now(),
+            )
+        }
+    }
 
     fun saveReminder(reminder: Reminder, onSaved: () -> Unit) {
         viewModelScope.launch {

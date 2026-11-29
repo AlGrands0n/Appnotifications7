@@ -205,4 +205,21 @@
     <string name="channel_alarms_desc">تذكيرات عاجلة تعمل كمنبّه</string>
     <string name="channel_reminders">التذكيرات</string>
     <string name="channel_reminders_desc">إشعارات التذكير العادية</string>
+
+    <!-- Statistics and export -->
+    <string name="nav_statistics">الإحصائيات</string>
+    <string name="stats_range_7">آخر 7 أيام</string>
+    <string name="stats_range_30">آخر 30 يومًا</string>
+    <string name="stats_range_month">هذا الشهر حتى الآن</string>
+    <string name="stats_completion">نسبة الإنجاز</string>
+    <string name="stats_percent_value">%1$d%%</string>
+    <string name="stats_scheduled">مجدول</string>
+    <string name="stats_completed">منجز</string>
+    <string name="stats_missed">فائت</string>
+    <string name="stats_note">تُحسب المواعيد الفائتة من المواعيد المفتوحة في الأيام السابقة لليوم. لا تُحتسب التذكيرات المتوقفة أو المؤرشفة أو المواعيد المستثناة.</string>
+    <string name="settings_data">البيانات</string>
+    <string name="settings_export_ics">تصدير التقويم (.ics)</string>
+    <string name="settings_export_note">يصدّر المواعيد من قبل 30 يومًا حتى سنة قادمة.</string>
+    <string name="export_done">تم تصدير التقويم</string>
+    <string name="export_failed">فشل التصدير</string>
 </resources>

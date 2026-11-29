@@ -10,8 +10,10 @@ Native Android app in Kotlin, Jetpack Compose, Room and AlarmManager. Arabic is 
 - **Alerts:** up to 5 per reminder, each scheduled as its own exact alarm. Snooze, complete and dismiss from the notification or the full-screen alarm screen.
 - **Repeats:** none, daily, weekdays, weekends, weekly, selected weekdays, every 2 weeks, monthly, yearly, and every N days, weeks or months. The series ends on a chosen date or never. A single occurrence can be skipped, and a reminder can be paused.
 - **Rescheduling:** alarms are rebuilt after a reboot, an app update, or a time-zone or clock change.
-- **Screens:** Dashboard, Today, Upcoming, Overdue, Completed, Favorites, Important, Recurring, Calendar (month view), Categories, Archive, Trash, reminder detail, editor, and Settings.
-- **Settings:** Arabic or English, light, dark or system theme, snooze length, and a permission checklist with links to fix each item.
+- **Screens:** Dashboard, Today, Upcoming, Overdue, Completed, Favorites, Important, Recurring, Calendar (month view), Statistics, Categories, Archive, Trash, reminder detail, editor, and Settings.
+- **Statistics:** completion rate, plus scheduled, completed and missed occurrences for the last 7 days, the last 30 days, or this month so far.
+- **Calendar export:** Settings saves an `.ics` file with occurrences from 30 days ago to one year ahead. Each occurrence becomes an event with its alerts.
+- **Settings:** Arabic or English, light, dark or system theme, snooze length, a permission checklist with links to fix each item, and calendar export.
 - **Data:** local Room database (schema version 1) with 10 default categories.
 
 ## Not implemented yet
@@ -19,22 +21,24 @@ Native Android app in Kotlin, Jetpack Compose, Room and AlarmManager. Arabic is 
 - Audio studio, custom alarm sounds, audio import and playback
 - Voice and natural-language input
 - Home-screen widgets
-- Backup and restore (JSON and ICS)
+- Backup and restore (JSON import and export)
 - PIN or biometric lock
-- Statistics
 - Daily, weekly and yearly calendar views
 - Dashboard customization, bulk actions, onboarding, and a missed-alarm summary
 - Room migrations (the schema is still version 1)
-- The sidebar has 14 of the 17 entries in the spec
+- The sidebar has 15 of the 17 entries in the spec
 
 ## Android limits
 
 - **Exact alarms** need user permission on Android 12 and later. Battery optimization and aggressive phone makers can still delay alarms. Settings shows the status of each permission and links to fix it.
 - **Full-screen alarms** on Android 14 and later need the user to allow full-screen intents. Without that permission, the reminder appears as a normal notification.
+- **Calendar export** writes through the system file picker, so the user chooses where the file goes.
 
 ## Verification
 
-- **Recurrence engine:** 8 JUnit tests pass (COUNT, excluded days, until dates, weekday selection, month-end clamping, completed occurrences, and alert timing). They were run with Kotlin 2.0.21 and JUnit 4.13.2 outside Gradle.
+- **Recurrence engine:** 8 JUnit tests pass (COUNT, excluded days, until dates, weekday selection, month-end clamping, completed occurrences, and alert timing).
+- **ICS export and statistics:** 6 more JUnit tests pass (event per occurrence in UTC, text escaping, line folding that keeps Arabic characters intact, and the completed, missed, excluded and paused counts).
+- **How they were run:** Kotlin 2.0.21 and JUnit 4.13.2 outside Gradle, 14 tests in total.
 - **Android and Compose code:** not compiled in this environment, because the Android SDK and dependency downloads were unavailable.
 
 ## Build
@@ -57,8 +61,10 @@ Native Android app in Kotlin, Jetpack Compose, Room and AlarmManager. Arabic is 
 - **التنبيهات:** حتى 5 لكل تذكير، ولكل تنبيه منبّه دقيق مستقل. يمكن الغفوة أو الإنجاز أو الإغلاق من الإشعار أو من شاشة المنبّه الكاملة.
 - **التكرار:** بدون تكرار، يوميًا، أيام العمل، عطلة نهاية الأسبوع، أسبوعيًا، أيام محددة، كل أسبوعين، شهريًا، سنويًا، وكل N أيام أو أسابيع أو أشهر. تنتهي السلسلة في تاريخ تختاره أو لا تنتهي. يمكن تخطي تكرار واحد أو إيقاف التذكير مؤقتًا.
 - **إعادة الجدولة:** تُعاد بناء المنبّهات بعد إعادة التشغيل أو تحديث التطبيق أو تغيير المنطقة الزمنية أو الساعة.
-- **الشاشات:** لوحة التحكم، اليوم، القادمة، المتأخرة، المكتملة، المفضلة، المهمة، المتكررة، التقويم (عرض شهري)، الفئات، الأرشيف، المهملات، تفاصيل التذكير، المحرر، والإعدادات.
-- **الإعدادات:** العربية أو الإنجليزية، سمة فاتحة أو داكنة أو حسب النظام، مدة الغفوة، وقائمة أذونات مع روابط لإصلاح كل بند.
+- **الشاشات:** لوحة التحكم، اليوم، القادمة، المتأخرة، المكتملة، المفضلة، المهمة، المتكررة، التقويم (عرض شهري)، الإحصائيات، الفئات، الأرشيف، المهملات، تفاصيل التذكير، المحرر، والإعدادات.
+- **الإحصائيات:** نسبة الإنجاز، والمواعيد المجدولة والمنجزة والفائتة لآخر 7 أيام، أو آخر 30 يومًا، أو هذا الشهر حتى الآن.
+- **تصدير التقويم:** من الإعدادات يمكن حفظ ملف `.ics` يحتوي على المواعيد من قبل 30 يومًا حتى سنة قادمة. كل موعد يصبح حدثًا مع تنبيهاته.
+- **الإعدادات:** العربية أو الإنجليزية، سمة فاتحة أو داكنة أو حسب النظام، مدة الغفوة، وقائمة أذونات مع روابط لإصلاح كل بند، وتصدير التقويم.
 - **البيانات:** قاعدة بيانات Room محلية (الإصدار 1) مع 10 فئات افتراضية.
 
 ## غير منفّذ بعد
@@ -66,22 +72,24 @@ Native Android app in Kotlin, Jetpack Compose, Room and AlarmManager. Arabic is 
 - استوديو الصوت، وأصوات منبّه مخصصة، واستيراد الصوت وتشغيله
 - الإدخال الصوتي واللغة الطبيعية
 - الأدوات (Widgets) على الشاشة الرئيسية
-- النسخ الاحتياطي والاستعادة (JSON وICS)
+- النسخ الاحتياطي والاستعادة (استيراد وتصدير JSON)
 - قفل بالرمز السري أو بالبصمة
-- الإحصائيات
 - عروض التقويم اليومية والأسبوعية والسنوية
 - تخصيص لوحة التحكم، والإجراءات الجماعية، وشاشة الترحيب، وملخص المنبّهات الفائتة
 - ترحيلات Room (المخطط ما زال الإصدار 1)
-- القائمة الجانبية تحتوي على 14 بندًا من أصل 17 في المواصفات
+- القائمة الجانبية تحتوي على 15 بندًا من أصل 17 في المواصفات
 
 ## قيود أندرويد
 
 - **المنبّهات الدقيقة** تحتاج إذنًا من المستخدم في أندرويد 12 وما بعده. تحسين البطارية وشركات الهواتف التي توقف التطبيقات بقوة قد تؤخر المنبّهات. تعرض الإعدادات حالة كل إذن وتربطك بما يُصلحه.
 - **المنبّهات بملء الشاشة** في أندرويد 14 وما بعده تحتاج أن يسمح المستخدم بالإشعارات بملء الشاشة. بدون هذا الإذن يظهر التذكير كإشعار عادي.
+- **تصدير التقويم** يتم عبر منتقي الملفات في النظام، لذا يختار المستخدم مكان الحفظ.
 
 ## التحقق
 
-- **محرك التكرار:** 8 اختبارات JUnit تمر (التكرار المحدود بعدد، والتواريخ المستثناة، وتاريخ الانتهاء، واختيار أيام الأسبوع، وتثبيت نهاية الشهر، والتكرارات المكتملة، وتوقيت التنبيه). شُغّلت بـKotlin 2.0.21 وJUnit 4.13.2 خارج Gradle.
+- **محرك التكرار:** 8 اختبارات JUnit تمر (التكرار المحدود بعدد، والتواريخ المستثناة، وتاريخ الانتهاء، واختيار أيام الأسبوع، وتثبيت نهاية الشهر، والتكرارات المكتملة، وتوقيت التنبيه).
+- **تصدير ICS والإحصائيات:** 6 اختبارات JUnit إضافية تمر (حدث لكل موعد بتوقيت UTC، وهروب النصوص، وطيّ الأسطر مع الحفاظ على الحروف العربية، وعدد المواعيد المنجزة والفائتة والمستثناة والمتوقفة).
+- **طريقة التشغيل:** Kotlin 2.0.21 وJUnit 4.13.2 خارج Gradle، بإجمالي 14 اختبارًا.
 - **كود أندرويد وCompose:** لم يُترجم في هذه البيئة لأن أدوات Android SDK وتنزيل المكتبات غير متاحة.
 
 ## البناء
