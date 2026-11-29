@@ -54,6 +54,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.momento.app.R
+import com.momento.app.domain.AudioAsset
 import com.momento.app.domain.Category
 import com.momento.app.domain.MAX_ALERTS
 import com.momento.app.domain.Palette
@@ -86,6 +87,7 @@ fun EditorScreen(
     onBack: () -> Unit,
 ) {
     val categories by vm.categories.collectAsState()
+    val audioAssets by vm.audio.collectAsState()
     var loaded by remember(reminderId) { mutableStateOf<Reminder?>(null) }
     var notFound by remember(reminderId) { mutableStateOf(false) }
 
@@ -125,6 +127,7 @@ fun EditorScreen(
             else -> EditorForm(
                 initial = draft,
                 categories = categories,
+                audios = audioAssets,
                 modifier = Modifier.fillMaxSize().padding(innerPadding),
                 onSave = { reminder -> vm.saveReminder(reminder, onBack) },
             )
@@ -149,6 +152,7 @@ private fun newReminderDraft(dayEpoch: Long): Reminder {
 private fun EditorForm(
     initial: Reminder,
     categories: List<Category>,
+    audios: List<AudioAsset>,
     modifier: Modifier,
     onSave: (Reminder) -> Unit,
 ) {
@@ -179,6 +183,9 @@ private fun EditorForm(
     var weekdays by remember { mutableStateOf(initial.recurrence.weekdays) }
     var untilDate by remember { mutableStateOf(initial.recurrence.untilDate) }
     var offsets by remember { mutableStateOf(initial.alertOffsetsMinutes.toSet()) }
+    // Null means the default alarm sound. A chosen audio asset is played by the alarm screen.
+    var audioId by remember { mutableStateOf(initial.audioId) }
+    var soundMenuOpen by remember { mutableStateOf(false) }
 
     var showTitleError by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
@@ -374,6 +381,39 @@ private fun EditorForm(
             }
         }
 
+        SectionLabel(stringResource(R.string.editor_sound_label))
+        Box {
+            val selectedName = audios.firstOrNull { it.id == audioId }?.displayName
+            OutlinedButton(onClick = { soundMenuOpen = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(selectedName ?: stringResource(R.string.editor_sound_default))
+            }
+            DropdownMenu(expanded = soundMenuOpen, onDismissRequest = { soundMenuOpen = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.editor_sound_default)) },
+                    onClick = {
+                        audioId = null
+                        soundMenuOpen = false
+                    },
+                )
+                audios.forEach { asset ->
+                    DropdownMenuItem(
+                        text = { Text(asset.displayName) },
+                        onClick = {
+                            audioId = asset.id
+                            soundMenuOpen = false
+                        },
+                    )
+                }
+            }
+        }
+        if (audios.isEmpty()) {
+            Text(
+                text = stringResource(R.string.editor_sound_none),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
         Spacer(Modifier.height(8.dp))
         Button(
             onClick = {
@@ -401,6 +441,7 @@ private fun EditorForm(
                                 count = null,
                             ),
                             alertOffsetsMinutes = offsets.sorted(),
+                            audioId = audioId,
                             isPaused = initial.isPaused,
                             status = initial.status,
                             createdAt = initial.createdAt,

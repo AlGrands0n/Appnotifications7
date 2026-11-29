@@ -8,6 +8,7 @@ import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.biometric.BiometricManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,8 +17,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.item
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Warning
@@ -25,9 +30,12 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -47,13 +55,27 @@ import com.momento.app.alarm.Permissions
 import com.momento.app.data.BackupFiles
 import com.momento.app.domain.BackupData
 import com.momento.app.domain.BackupParseResult
+import com.momento.app.domain.DashboardSection
 import com.momento.app.settings.AppLanguage
+import com.momento.app.settings.FADE_IN_CHOICES
+import com.momento.app.settings.FontSize
 import com.momento.app.settings.ThemeMode
+import com.momento.app.settings.TimeFormat
 import com.momento.app.ui.MomentoViewModel
+import com.momento.app.ui.components.ClockPickerDialog
 import com.momento.app.ui.components.MomentoTopBar
+import com.momento.app.ui.components.PinRemoveDialog
+import com.momento.app.ui.components.PinSetupDialog
 import com.momento.app.ui.components.SectionTitle
+import com.momento.app.ui.components.currentLocale
 import com.momento.app.ui.components.rememberPermissionSnapshot
+import com.momento.app.ui.components.uses24Hour
+import com.momento.app.ui.format.Fmt
+import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.TextStyle
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -68,16 +90,30 @@ private enum class BackupAction { RESTORE, IMPORT }
 /** A validated backup that is waiting for the user to confirm it. */
 private data class PendingBackup(val action: BackupAction, val data: BackupData)
 
+private enum class PinDialog { SET, CHANGE, REMOVE }
+
 @Composable
-fun SettingsScreen(vm: MomentoViewModel, onMenu: () -> Unit) {
+fun SettingsScreen(
+    vm: MomentoViewModel,
+    onMenu: () -> Unit,
+    onOpenAudio: () -> Unit,
+    onOpenAbout: () -> Unit,
+) {
     val prefs by vm.settings.collectAsState()
     val permissions = rememberPermissionSnapshot()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val locale = currentLocale()
+    val biometricAvailable = remember {
+        BiometricManager.from(context).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) ==
+            BiometricManager.BIOMETRIC_SUCCESS
+    }
 
     var backupAction by remember { mutableStateOf(BackupAction.RESTORE) }
     var pending by remember { mutableStateOf<PendingBackup?>(null) }
     var invalidProblems by remember { mutableStateOf<List<String>?>(null) }
+    var pinDialog by remember { mutableStateOf<PinDialog?>(null) }
+    var pickingSummaryTime by remember { mutableStateOf(false) }
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("text/calendar"),
@@ -154,6 +190,18 @@ fun SettingsScreen(vm: MomentoViewModel, onMenu: () -> Unit) {
         AppLanguage.ARABIC to stringResource(R.string.language_arabic),
         AppLanguage.ENGLISH to stringResource(R.string.language_english),
     )
+    val timeLabels = mapOf(
+        TimeFormat.SYSTEM to stringResource(R.string.time_system),
+        TimeFormat.H12 to stringResource(R.string.time_12h),
+        TimeFormat.H24 to stringResource(R.string.time_24h),
+    )
+    val fontLabels = mapOf(
+        FontSize.SMALL to stringResource(R.string.font_small),
+        FontSize.NORMAL to stringResource(R.string.font_normal),
+        FontSize.LARGE to stringResource(R.string.font_large),
+        FontSize.XLARGE to stringResource(R.string.font_xlarge),
+    )
+    val fadeOffLabel = stringResource(R.string.settings_fade_off)
 
     // The permission snapshot refreshes on resume, so the result of this request needs no handling here.
     val requestNotifications = rememberLauncherForActivityResult(
@@ -227,6 +275,39 @@ fun SettingsScreen(vm: MomentoViewModel, onMenu: () -> Unit) {
         )
     }
 
+    pinDialog?.let { which ->
+        when (which) {
+            PinDialog.SET, PinDialog.CHANGE -> PinSetupDialog(
+                vm = vm,
+                changing = which == PinDialog.CHANGE,
+                onDone = { pinDialog = null },
+                onDismiss = { pinDialog = null },
+            )
+            PinDialog.REMOVE -> PinRemoveDialog(
+                vm = vm,
+                onDone = {
+                    pinDialog = null
+                    // Biometric unlock needs a PIN, so it is switched off together with the PIN.
+                    vm.updateSettings { it.copy(biometricUnlock = false) }
+                },
+                onDismiss = { pinDialog = null },
+            )
+        }
+    }
+
+    if (pickingSummaryTime) {
+        val minutes = prefs.dailySummaryMinutes
+        ClockPickerDialog(
+            initial = LocalTime.of(minutes / 60, minutes % 60),
+            is24Hour = uses24Hour(context),
+            onConfirm = { time ->
+                pickingSummaryTime = false
+                vm.updateSettings { it.copy(dailySummaryMinutes = time.hour * 60 + time.minute) }
+            },
+            onDismiss = { pickingSummaryTime = false },
+        )
+    }
+
     Scaffold(
         topBar = {
             MomentoTopBar(
@@ -254,7 +335,6 @@ fun SettingsScreen(vm: MomentoViewModel, onMenu: () -> Unit) {
                     )
                 }
             }
-
             item { SectionTitle(stringResource(R.string.settings_language)) }
             item {
                 ChoiceRow(
@@ -270,6 +350,76 @@ fun SettingsScreen(vm: MomentoViewModel, onMenu: () -> Unit) {
                     },
                 )
             }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.settings_time_format), style = MaterialTheme.typography.bodyLarge)
+                    ChoiceRow(
+                        options = TimeFormat.values().toList(),
+                        selected = prefs.timeFormat,
+                        labelOf = { timeLabels[it].orEmpty() },
+                        onSelect = { format ->
+                            if (format != prefs.timeFormat) {
+                                vm.updateSettings { it.copy(timeFormat = format) }
+                                (context as? Activity)?.recreate()
+                            }
+                        },
+                    )
+                }
+            }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.settings_font_size), style = MaterialTheme.typography.bodyLarge)
+                    ChoiceRow(
+                        options = FontSize.values().toList(),
+                        selected = prefs.fontSize,
+                        labelOf = { fontLabels[it].orEmpty() },
+                        onSelect = { size ->
+                            if (size != prefs.fontSize) {
+                                vm.updateSettings { it.copy(fontSize = size) }
+                                (context as? Activity)?.recreate()
+                            }
+                        },
+                    )
+                }
+            }
+
+            item { SectionTitle(stringResource(R.string.settings_calendar)) }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.settings_first_day), style = MaterialTheme.typography.bodyLarge)
+                    ChoiceRow(
+                        options = DayOfWeek.values().toList(),
+                        selected = prefs.firstDayOfWeek,
+                        labelOf = { day -> day.getDisplayName(TextStyle.SHORT, locale) },
+                        onSelect = { day -> vm.updateSettings { it.copy(firstDayOfWeek = day) } },
+                    )
+                }
+            }
+
+            item { SectionTitle(stringResource(R.string.settings_dashboard)) }
+            item {
+                Text(
+                    text = stringResource(R.string.settings_dashboard_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            item {
+                Column {
+                    val layout = prefs.dashboard
+                    layout.order.forEachIndexed { index, section ->
+                        DashboardSectionRow(
+                            label = sectionLabel(section),
+                            shown = section !in layout.hidden,
+                            canMoveUp = index > 0,
+                            canMoveDown = index < layout.order.lastIndex,
+                            onToggle = { vm.updateSettings { it.copy(dashboard = it.dashboard.toggle(section)) } },
+                            onMoveUp = { vm.updateSettings { it.copy(dashboard = it.dashboard.move(section, -1)) } },
+                            onMoveDown = { vm.updateSettings { it.copy(dashboard = it.dashboard.move(section, 1)) } },
+                        )
+                    }
+                }
+            }
 
             item { SectionTitle(stringResource(R.string.settings_alarms)) }
             item {
@@ -284,6 +434,122 @@ fun SettingsScreen(vm: MomentoViewModel, onMenu: () -> Unit) {
                             )
                         }
                     }
+                }
+            }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = stringResource(R.string.settings_volume),
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_percent, prefs.alarmVolumePercent),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    Slider(
+                        value = prefs.alarmVolumePercent.toFloat(),
+                        onValueChange = { value ->
+                            vm.updateSettings { it.copy(alarmVolumePercent = value.roundToInt()) }
+                        },
+                        valueRange = 10f..100f,
+                        steps = 8,
+                    )
+                }
+            }
+            item {
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.settings_audio_loop),
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Switch(
+                        checked = prefs.audioLoop,
+                        onCheckedChange = { on -> vm.updateSettings { it.copy(audioLoop = on) } },
+                    )
+                }
+            }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.settings_fade_in), style = MaterialTheme.typography.bodyLarge)
+                    ChoiceRow(
+                        options = FADE_IN_CHOICES,
+                        selected = prefs.fadeInSeconds,
+                        labelOf = { seconds ->
+                            if (seconds == 0) fadeOffLabel else context.getString(R.string.settings_seconds, seconds)
+                        },
+                        onSelect = { seconds -> vm.updateSettings { it.copy(fadeInSeconds = seconds) } },
+                    )
+                }
+            }
+            item {
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.settings_summary), style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            text = stringResource(R.string.settings_summary_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(
+                        checked = prefs.dailySummaryEnabled,
+                        onCheckedChange = { on -> vm.updateSettings { it.copy(dailySummaryEnabled = on) } },
+                    )
+                }
+            }
+            if (prefs.dailySummaryEnabled) {
+                item {
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = stringResource(R.string.settings_summary_time),
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(onClick = { pickingSummaryTime = true }) {
+                            val minutes = prefs.dailySummaryMinutes
+                            Text(Fmt.time(LocalTime.of(minutes / 60, minutes % 60), locale))
+                        }
+                    }
+                }
+            }
+
+            item { SectionTitle(stringResource(R.string.settings_security)) }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (prefs.isPinSet) {
+                        OutlinedButton(onClick = { pinDialog = PinDialog.CHANGE }) {
+                            Text(stringResource(R.string.pin_change_title))
+                        }
+                        OutlinedButton(onClick = { pinDialog = PinDialog.REMOVE }) {
+                            Text(stringResource(R.string.pin_remove_action))
+                        }
+                        if (biometricAvailable) {
+                            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = stringResource(R.string.settings_biometric),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Switch(
+                                    checked = prefs.biometricUnlock,
+                                    onCheckedChange = { on -> vm.updateSettings { it.copy(biometricUnlock = on) } },
+                                )
+                            }
+                        }
+                    } else {
+                        OutlinedButton(onClick = { pinDialog = PinDialog.SET }) {
+                            Text(stringResource(R.string.pin_set_title))
+                        }
+                    }
+                    Text(
+                        text = stringResource(R.string.settings_pin_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
 
@@ -371,7 +637,50 @@ fun SettingsScreen(vm: MomentoViewModel, onMenu: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = onOpenAudio) { Text(stringResource(R.string.nav_audio)) }
+                    OutlinedButton(onClick = onOpenAbout) { Text(stringResource(R.string.nav_about)) }
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun sectionLabel(section: DashboardSection): String = stringResource(
+    when (section) {
+        DashboardSection.NEXT_UP -> R.string.dashboard_next
+        DashboardSection.STATS -> R.string.dash_section_stats
+        DashboardSection.WEEK -> R.string.dash_section_week
+        DashboardSection.SUMMARY -> R.string.dash_section_summary
+        DashboardSection.TODAY -> R.string.dashboard_today
+        DashboardSection.OVERDUE -> R.string.dashboard_overdue
+        DashboardSection.IMPORTANT -> R.string.dashboard_important
+        DashboardSection.RECENT -> R.string.dashboard_recent
+    },
+)
+
+@Composable
+private fun DashboardSectionRow(
+    label: String,
+    shown: Boolean,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    onToggle: () -> Unit,
+    onMoveUp: () -> Unit,
+    onMoveDown: () -> Unit,
+) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        IconButton(onClick = onMoveUp, enabled = canMoveUp) {
+            Icon(Icons.Filled.ArrowUpward, contentDescription = stringResource(R.string.action_move_up))
+        }
+        IconButton(onClick = onMoveDown, enabled = canMoveDown) {
+            Icon(Icons.Filled.ArrowDownward, contentDescription = stringResource(R.string.action_move_down))
+        }
+        Switch(checked = shown, onCheckedChange = { onToggle() })
     }
 }
 
@@ -382,8 +691,8 @@ private fun <T> ChoiceRow(
     labelOf: (T) -> String,
     onSelect: (T) -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        options.forEach { option ->
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(options) { option ->
             FilterChip(
                 selected = option == selected,
                 onClick = { onSelect(option) },

@@ -10,7 +10,10 @@ import com.momento.app.domain.ReminderItem
 import com.momento.app.ui.format.Fmt
 import java.util.Locale
 
-/** A reminder row for list-style screens, derived from a [ReminderItem]. */
+/**
+ * A reminder row for list-style screens, derived from a [ReminderItem].
+ * [onLongClick] and [selected] are used by the list screens for bulk selection; other callers leave them out.
+ */
 @Composable
 fun ItemRow(
     item: ReminderItem,
@@ -19,6 +22,8 @@ fun ItemRow(
     onComplete: (() -> Unit)?,
     modifier: Modifier = Modifier,
     trailing: (@Composable () -> Unit)? = null,
+    selected: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
 ) {
     val active = item.active
     val base = when {
@@ -39,6 +44,8 @@ fun ItemRow(
         onClick = onOpen,
         onToggle = onComplete,
         trailing = trailing,
+        selected = selected,
+        onLongClick = onLongClick,
     )
 }
 

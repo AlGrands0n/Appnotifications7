@@ -225,7 +225,7 @@
     <string name="settings_backup_create">Create backup</string>
     <string name="settings_backup_restore">Restore backup</string>
     <string name="settings_backup_import">Import reminders from a file</string>
-    <string name="settings_backup_note">A backup is one JSON file with reminders, categories, repeat rules, completions and skipped occurrences. Audio files are not included because the app does not store audio yet.</string>
+    <string name="settings_backup_note">A backup is one JSON file with reminders, categories, repeat rules, completions and skipped occurrences. Audio files are not copied. The backup keeps only their names and links, so the original file must still be on the device.</string>
     <string name="backup_created">Backup saved</string>
     <string name="backup_failed">Could not complete the backup</string>
     <string name="backup_read_failed">The file could not be read</string>
@@ -239,4 +239,165 @@
     <string name="backup_confirm_import">Add</string>
     <string name="backup_invalid_title">This file cannot be used</string>
     <string name="backup_invalid_body">Nothing was changed. Problems found in the file:</string>
+
+    <!-- Navigation and common actions -->
+    <string name="nav_about">About</string>
+    <string name="nav_audio">Audio library</string>
+    <string name="action_next">Next</string>
+    <string name="action_move_up">Move up</string>
+    <string name="action_move_down">Move down</string>
+
+    <!-- About -->
+    <string name="about_version">Version %1$s</string>
+    <string name="about_description">MOMENTO keeps your reminders on this device. It does not send them anywhere.</string>
+    <string name="about_privacy">No account, no ads and no internet permission. Backups and calendar files are only saved or shared when you choose.</string>
+    <string name="about_developer">Developer: %1$s</string>
+    <string name="about_developer_name">AlGrands0n</string>
+
+    <!-- Audio library and playback -->
+    <string name="audio_all">All</string>
+    <string name="audio_cat_classical">Classical</string>
+    <string name="audio_cat_custom">Custom</string>
+    <string name="audio_cat_electronic">Electronic</string>
+    <string name="audio_cat_gentle">Gentle</string>
+    <string name="audio_cat_motivational">Motivational</string>
+    <string name="audio_cat_nature">Nature</string>
+    <string name="audio_cat_relaxing">Relaxing</string>
+    <string name="audio_cat_traditional">Traditional</string>
+    <string name="audio_category_title">Category</string>
+    <string name="audio_delete_body">“%1$s” will be removed from the library. Reminders that use it go back to the default sound.</string>
+    <string name="audio_delete_title">Delete this audio?</string>
+    <string name="audio_duplicate">This file is already in the library.</string>
+    <string name="audio_empty_body">Import an audio file to use it as a reminder sound.</string>
+    <string name="audio_empty_title">No audio yet</string>
+    <string name="audio_import">Import audio</string>
+    <string name="audio_imported">Audio imported</string>
+    <string name="audio_missing">The audio file is missing.</string>
+    <string name="audio_name_label">Name</string>
+    <string name="audio_preview">Preview</string>
+    <string name="audio_rename">Rename</string>
+    <string name="audio_stop">Stop</string>
+    <string name="audio_unsupported">This file type is not supported.</string>
+
+    <!-- Calendar -->
+    <string name="calendar_mode_day">Day</string>
+    <string name="calendar_mode_week">Week</string>
+    <string name="calendar_mode_month">Month</string>
+    <string name="calendar_mode_year">Year</string>
+    <string name="calendar_month_count">Reminders: %1$d</string>
+
+    <!-- Notification channels and daily summary -->
+    <string name="channel_summary">Daily summary</string>
+    <string name="channel_summary_desc">Today’s count of done, missed and upcoming reminders.</string>
+    <string name="channel_custom_audio">Custom sound reminders</string>
+    <string name="channel_custom_audio_desc">Reminders that play your own audio file while the alarm screen is shown.</string>
+    <string name="summary_notif_title">Your day in MOMENTO</string>
+    <string name="summary_notif_text">Done %1$d of %2$d today. Missed: %3$d. Tomorrow: %4$d.</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_summary_title">Daily summary</string>
+    <string name="dashboard_summary_today">Done today: %1$d of %2$d</string>
+    <string name="dashboard_summary_missed">Missed: %1$d</string>
+    <string name="dashboard_summary_tomorrow">Reminders tomorrow: %1$d</string>
+    <string name="dash_section_stats">Today’s numbers</string>
+    <string name="dash_section_summary">Daily summary</string>
+    <string name="dash_section_week">This week</string>
+    <string name="widget_next_none">Nothing scheduled</string>
+
+    <!-- Lock and PIN -->
+    <string name="lock_title">MOMENTO is locked</string>
+    <string name="lock_body">Enter your PIN to open MOMENTO.</string>
+    <string name="lock_biometric_title">Unlock MOMENTO</string>
+    <string name="lock_biometric_action">Use fingerprint or face</string>
+    <string name="lock_delete">Delete digit</string>
+    <string name="lock_submit">Unlock</string>
+    <string name="pin_set_title">Set PIN</string>
+    <string name="pin_change_title">Change PIN</string>
+    <string name="pin_remove_title">Remove PIN?</string>
+    <string name="pin_remove_action">Remove PIN</string>
+    <string name="pin_remove_body">Enter the current PIN to remove the lock.</string>
+    <string name="pin_current_label">Current PIN</string>
+    <string name="pin_new_label">New PIN</string>
+    <string name="pin_confirm_label">Confirm PIN</string>
+    <string name="pin_invalid">The PIN must be 4 to 8 digits.</string>
+    <string name="pin_mismatch">The PINs do not match.</string>
+    <string name="pin_wrong">That PIN is not correct.</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_welcome_title">Welcome to MOMENTO</string>
+    <string name="onboarding_welcome_body">MOMENTO helps you remember what matters, on time. Let’s set it up in a few steps.</string>
+    <string name="onboarding_notifications_title">Notifications</string>
+    <string name="onboarding_notifications_body">Notifications show your reminders when they are due.</string>
+    <string name="onboarding_alarms_title">Exact timing</string>
+    <string name="onboarding_alarms_body">Exact alarms make reminders ring on time. Allow them, and turn off battery limits so reminders are not delayed.</string>
+    <string name="onboarding_pin_title">Privacy lock</string>
+    <string name="onboarding_pin_body">Protect your reminders with a PIN. You can skip this step.</string>
+    <string name="onboarding_done_title">You are ready</string>
+    <string name="onboarding_done_body">You can change any of this later in Settings.</string>
+    <string name="onboarding_step_count">Step %1$d of %2$d</string>
+    <string name="onboarding_allow_notifications">Allow notifications</string>
+    <string name="onboarding_allow_exact">Allow exact alarms</string>
+    <string name="onboarding_allow_battery">Allow battery use</string>
+    <string name="onboarding_exact_on">Exact alarms are allowed</string>
+    <string name="onboarding_exact_off">Exact alarms are not allowed</string>
+    <string name="onboarding_battery_on">Battery use is unrestricted</string>
+    <string name="onboarding_battery_off">Battery limits may delay reminders</string>
+    <string name="onboarding_pin_on">PIN is set</string>
+    <string name="onboarding_pin_off">No PIN set</string>
+    <string name="onboarding_set_pin">Set a PIN</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_finish">Finish</string>
+    <string name="onboarding_granted">Granted</string>
+    <string name="onboarding_not_granted">Not granted</string>
+
+    <!-- Quick add -->
+    <string name="quick_add_title">Quick add</string>
+    <string name="quick_add_intro">Type or speak a reminder in English or Arabic. You will see what was understood before anything is saved.</string>
+    <string name="quick_add_hint">Write it the way you would say it</string>
+    <string name="quick_add_speak">Speak</string>
+    <string name="quick_add_speech_prompt">Say the reminder</string>
+    <string name="quick_add_speech_unavailable">Speech input is not available on this device.</string>
+    <string name="quick_add_read">Read</string>
+    <string name="quick_add_examples">Examples: “Call mom tomorrow at 6 pm”, “Pay rent on the 1st every month”, “تمرين كل يوم الساعة 7 صباحًا”.</string>
+    <string name="quick_add_unreadable">I could not find a title in that text. Try adding more words.</string>
+    <string name="quick_add_confirm_title">Check before saving</string>
+    <string name="quick_add_repeat">Repeats: %1$s</string>
+    <string name="quick_add_default_date">No date was given, so today is used.</string>
+    <string name="quick_add_default_time">No time was given, so %1$s is used.</string>
+    <string name="quick_add_edit_text">Edit text</string>
+
+    <!-- Settings -->
+    <string name="settings_time_format">Time format</string>
+    <string name="time_system">System</string>
+    <string name="time_12h">12-hour</string>
+    <string name="time_24h">24-hour</string>
+    <string name="settings_font_size">Text size</string>
+    <string name="font_small">Small</string>
+    <string name="font_normal">Normal</string>
+    <string name="font_large">Large</string>
+    <string name="font_xlarge">Extra large</string>
+    <string name="settings_calendar">Calendar</string>
+    <string name="settings_first_day">First day of the week</string>
+    <string name="settings_dashboard">Dashboard</string>
+    <string name="settings_dashboard_hint">Choose which sections appear and in what order.</string>
+    <string name="settings_volume">Alarm volume</string>
+    <string name="settings_percent">%1$d%%</string>
+    <string name="settings_audio_loop">Repeat custom sound</string>
+    <string name="settings_fade_in">Fade-in</string>
+    <string name="settings_fade_off">Off</string>
+    <string name="settings_seconds">%1$d s</string>
+    <string name="settings_summary">Daily summary</string>
+    <string name="settings_summary_hint">A notification with today’s counts, sent at the time you choose.</string>
+    <string name="settings_summary_time">Summary time</string>
+    <string name="settings_security">Security</string>
+    <string name="settings_biometric">Unlock with fingerprint or face</string>
+    <string name="settings_pin_hint">The app locks when you leave it. There is no way to recover a forgotten PIN in the app, so keep it safe.</string>
+
+    <!-- Bulk selection on list screens -->
+    <string name="list_selected_count">%1$d selected</string>
+
+    <!-- Reminder sound in the editor -->
+    <string name="editor_sound_label">Sound</string>
+    <string name="editor_sound_default">Default alarm sound</string>
+    <string name="editor_sound_none">Import audio files in the Audio library to choose your own sound here.</string>
 </resources>

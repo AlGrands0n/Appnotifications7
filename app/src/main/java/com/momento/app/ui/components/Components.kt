@@ -5,7 +5,9 @@ package com.momento.app.ui.components
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -118,6 +120,8 @@ fun ReminderRow(
     onClick: () -> Unit,
     onToggle: (() -> Unit)?,
     trailing: (@Composable () -> Unit)? = null,
+    selected: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val statusColor = when (state) {
@@ -125,12 +129,20 @@ fun ReminderRow(
         ItemState.DONE -> scheme.secondary
         else -> scheme.onSurfaceVariant
     }
+    // A long press is only attached when the caller supports selection, so plain lists keep their old behaviour.
+    val gesture = if (onLongClick != null) {
+        Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
+    } else {
+        Modifier.clickable(onClick = onClick)
+    }
     Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().then(gesture),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = scheme.surface),
+        colors = CardDefaults.cardColors(
+            containerColor = if (selected) scheme.secondaryContainer else scheme.surface,
+        ),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        border = if (selected) BorderStroke(2.dp, scheme.primary) else null,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),

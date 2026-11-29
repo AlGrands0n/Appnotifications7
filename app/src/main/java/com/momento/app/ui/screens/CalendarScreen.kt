@@ -28,6 +28,8 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
@@ -52,10 +54,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.momento.app.R
-import com.momento.app.domain.Category
 import com.momento.app.domain.DayEntry
-import com.momento.app.domain.ReminderStatus
+import com.momento.app.domain.WeekCalendar
 import com.momento.app.ui.MomentoViewModel
 import com.momento.app.ui.components.EntryRow
 import com.momento.app.ui.components.MomentoTopBar
@@ -63,13 +65,21 @@ import com.momento.app.ui.components.SectionTitle
 import com.momento.app.ui.components.categoryName
 import com.momento.app.ui.components.currentLocale
 import com.momento.app.ui.format.Fmt
+import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.Month
 import java.time.YearMonth
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.time.temporal.WeekFields
+import java.time.format.TextStyle
 import java.util.Locale
 
+/** The four calendar views. */
+enum class CalendarMode { DAY, WEEK, MONTH, YEAR }
+
+/**
+ * Calendar with day, week, month and year views. The first day of the week comes
+ * from Settings. [focus] is the selected day; the views show the period around it.
+ */
 @Composable
 fun CalendarScreen(
     vm: MomentoViewModel,
@@ -79,17 +89,20 @@ fun CalendarScreen(
 ) {
     val snapshot by vm.snapshot.collectAsState()
     val categories by vm.categories.collectAsState()
+    val settings by vm.settings.collectAsState()
     val locale = currentLocale()
+    val firstDay = settings.firstDayOfWeek
     // Not derived from snapshot.now: the snapshot starts as Instant.EPOCH until the first emission.
     val today = LocalDate.now()
 
-    var month by remember { mutableStateOf(YearMonth.from(today)) }
-    var selected by remember { mutableStateOf(today) }
+    var mode by remember { mutableStateOf(CalendarMode.MONTH) }
+    var focus by remember { mutableStateOf(today) }
     var categoryFilter by remember { mutableStateOf<Long?>(null) }
     var entries by remember { mutableStateOf<Map<LocalDate, List<DayEntry>>>(emptyMap()) }
 
-    LaunchedEffect(month, snapshot) {
-        entries = vm.entriesBetween(month.atDay(1), month.atEndOfMonth())
+    val range = visibleRange(mode, focus, firstDay)
+    LaunchedEffect(range.first, range.second, snapshot) {
+        entries = vm.entriesBetween(range.first, range.second)
     }
 
     val visibleEntries: Map<LocalDate, List<DayEntry>> = entries.mapValues { (_, list) ->
@@ -107,27 +120,40 @@ fun CalendarScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { onCreateOnDay(selected.toEpochDay()) }) {
+            FloatingActionButton(onClick = { onCreateOnDay(focus.toEpochDay()) }) {
                 Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.action_quick_add))
             }
         },
     ) { innerPadding ->
-        val dayItems = visibleEntries[selected].orEmpty().sortedBy { it.occurrence.instant }
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item(key = "month") {
-                MonthHeader(
-                    month = month,
+            item(key = "modes") {
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    CalendarMode.values().forEach { option ->
+                        FilterChip(
+                            selected = mode == option,
+                            onClick = { mode = option },
+                            label = { Text(stringResource(modeLabelRes(option))) },
+                        )
+                    }
+                }
+            }
+
+            item(key = "header") {
+                PeriodHeader(
+                    mode = mode,
+                    focus = focus,
+                    firstDay = firstDay,
                     locale = locale,
-                    onPrevious = { month = month.minusMonths(1) },
-                    onNext = { month = month.plusMonths(1) },
-                    onToday = {
-                        month = YearMonth.from(today)
-                        selected = today
-                    },
+                    onPrevious = { focus = shiftFocus(mode, focus, -1) },
+                    onNext = { focus = shiftFocus(mode, focus, 1) },
+                    onToday = { focus = today },
                 )
             }
 
@@ -151,58 +177,143 @@ fun CalendarScreen(
                 }
             }
 
-            item(key = "grid") {
-                MonthGrid(
-                    month = month,
-                    firstDayOfWeek = WeekFields.of(locale).firstDayOfWeek,
+            when (mode) {
+                CalendarMode.DAY -> dayContent(
+                    day = focus,
+                    entries = visibleEntries[focus].orEmpty(),
                     locale = locale,
-                    today = today,
-                    selected = selected,
-                    entries = visibleEntries,
-                    onSelect = { selected = it },
+                    vm = vm,
+                    onOpenReminder = onOpenReminder,
                 )
-            }
-
-            item(key = "day-title") { SectionTitle(Fmt.dayLong(selected, locale)) }
-
-            if (dayItems.isEmpty()) {
-                item(key = "day-empty") {
-                    Text(
-                        text = stringResource(R.string.calendar_no_events),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                CalendarMode.WEEK -> {
+                    WeekCalendar.weekDays(focus, firstDay).forEach { day ->
+                        item(key = "week-title-$day") { SectionTitle(Fmt.dayLong(day, locale)) }
+                        val dayEntries = visibleEntries[day].orEmpty()
+                        if (dayEntries.isEmpty()) {
+                            item(key = "week-empty-$day") { EmptyLine(stringResource(R.string.calendar_no_events)) }
+                        } else {
+                            items(dayEntries, key = { "week-${it.reminder.id}-${it.occurrence.epochDay}" }) { entry ->
+                                EntryRow(
+                                    entry = entry,
+                                    locale = locale,
+                                    onOpen = { onOpenReminder(entry.reminder.id) },
+                                    onToggle = { toggleEntry(vm, entry) },
+                                )
+                            }
+                        }
+                    }
+                }
+                CalendarMode.MONTH -> {
+                    item(key = "grid") {
+                        MonthGrid(
+                            month = YearMonth.from(focus),
+                            firstDay = firstDay,
+                            locale = locale,
+                            today = today,
+                            selected = focus,
+                            entries = visibleEntries,
+                            onSelect = { focus = it },
+                        )
+                    }
+                    dayContent(
+                        day = focus,
+                        entries = visibleEntries[focus].orEmpty(),
+                        locale = locale,
+                        vm = vm,
+                        onOpenReminder = onOpenReminder,
                     )
                 }
-            } else {
-                items(dayItems, key = { "cal-${it.reminder.id}-${it.occurrence.epochDay}" }) { entry ->
-                    EntryRow(
-                        entry = entry,
-                        locale = locale,
-                        onOpen = { onOpenReminder(entry.reminder.id) },
-                        onToggle = {
-                            if (entry.done) {
-                                vm.undoCompletion(entry.reminder.id, entry.occurrence.epochDay)
-                            } else {
-                                vm.complete(entry.reminder.id, entry.occurrence.epochDay)
+                CalendarMode.YEAR -> {
+                    val months = (1..12).map { YearMonth.of(focus.year, it) }
+                    months.chunked(3).forEachIndexed { index, row ->
+                        item(key = "year-row-$index") {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                row.forEach { month ->
+                                    MiniMonth(
+                                        month = month,
+                                        firstDay = firstDay,
+                                        locale = locale,
+                                        today = today,
+                                        entries = visibleEntries,
+                                        onOpen = {
+                                            focus = month.atDay(1)
+                                            mode = CalendarMode.MONTH
+                                        },
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
                             }
-                        },
-                    )
+                        }
+                    }
                 }
             }
         }
     }
 }
 
+private fun androidx.compose.foundation.lazy.LazyListScope.dayContent(
+    day: LocalDate,
+    entries: List<DayEntry>,
+    locale: Locale,
+    vm: MomentoViewModel,
+    onOpenReminder: (Long) -> Unit,
+) {
+    item(key = "day-title-$day") { SectionTitle(Fmt.dayLong(day, locale)) }
+    if (entries.isEmpty()) {
+        item(key = "day-empty-$day") { EmptyLine(stringResource(R.string.calendar_no_events)) }
+    } else {
+        val sorted = entries.sortedBy { it.occurrence.instant }
+        items(sorted, key = { "day-${it.reminder.id}-${it.occurrence.epochDay}" }) { entry ->
+            EntryRow(
+                entry = entry,
+                locale = locale,
+                onOpen = { onOpenReminder(entry.reminder.id) },
+                onToggle = { toggleEntry(vm, entry) },
+            )
+        }
+    }
+}
+
+private fun toggleEntry(vm: MomentoViewModel, entry: DayEntry) {
+    if (entry.done) {
+        vm.undoCompletion(entry.reminder.id, entry.occurrence.epochDay)
+    } else {
+        vm.complete(entry.reminder.id, entry.occurrence.epochDay)
+    }
+}
+
 @Composable
-private fun MonthHeader(
-    month: YearMonth,
+private fun EmptyLine(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+    )
+}
+
+@Composable
+private fun PeriodHeader(
+    mode: CalendarMode,
+    focus: LocalDate,
+    firstDay: DayOfWeek,
     locale: Locale,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onToday: () -> Unit,
 ) {
-    val formatter = DateTimeFormatter.ofPattern("MMMM yyyy", locale)
+    val label = when (mode) {
+        CalendarMode.DAY -> Fmt.dayLong(focus, locale)
+        CalendarMode.WEEK -> {
+            val days = WeekCalendar.weekDays(focus, firstDay)
+            "${Fmt.dayShort(days.first(), locale)} – ${Fmt.dayShort(days.last(), locale)}"
+        }
+        CalendarMode.MONTH -> YearMonth.from(focus).format(DateTimeFormatter.ofPattern("MMMM yyyy", locale))
+        CalendarMode.YEAR -> focus.year.toString()
+    }
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -214,8 +325,8 @@ private fun MonthHeader(
             )
         }
         Text(
-            text = month.format(formatter),
-            style = MaterialTheme.typography.titleLarge,
+            text = label,
+            style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
             modifier = Modifier.weight(1f),
@@ -233,26 +344,19 @@ private fun MonthHeader(
 @Composable
 private fun MonthGrid(
     month: YearMonth,
-    firstDayOfWeek: java.time.DayOfWeek,
+    firstDay: DayOfWeek,
     locale: Locale,
     today: LocalDate,
     selected: LocalDate,
     entries: Map<LocalDate, List<DayEntry>>,
     onSelect: (LocalDate) -> Unit,
 ) {
-    val leading = (month.atDay(1).dayOfWeek.value - firstDayOfWeek.value + 7) % 7
-    val daysInMonth = month.lengthOfMonth()
-    val totalCells = ((leading + daysInMonth + 6) / 7) * 7
-    val cells: List<LocalDate?> = (0 until totalCells).map { index ->
-        val dayNumber = index - leading + 1
-        if (dayNumber in 1..daysInMonth) month.atDay(dayNumber) else null
-    }
-
+    val cells = WeekCalendar.monthCells(month, firstDay)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(modifier = Modifier.fillMaxWidth()) {
-            (0 until 7).forEach { offset ->
+            WeekCalendar.weekdayOrder(firstDay).forEach { day ->
                 Text(
-                    text = firstDayOfWeek.plus(offset.toLong()).getDisplayName(java.time.format.TextStyle.SHORT, locale),
+                    text = day.getDisplayName(TextStyle.SHORT, locale),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -334,4 +438,86 @@ private fun DayCell(
             )
         }
     }
+}
+
+/** A small month for the year view. Tapping it opens that month. */
+@Composable
+private fun MiniMonth(
+    month: YearMonth,
+    firstDay: DayOfWeek,
+    locale: Locale,
+    today: LocalDate,
+    entries: Map<LocalDate, List<DayEntry>>,
+    onOpen: () -> Unit,
+    modifier: Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val count = entries.entries.filter { YearMonth.from(it.key) == month }.sumOf { it.value.size }
+    Card(
+        onClick = onOpen,
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = scheme.surface),
+    ) {
+        Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = month.month.getDisplayName(TextStyle.SHORT, locale),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = if (month.month == Month.from(today) && month.year == today.year) scheme.primary else scheme.onSurface,
+            )
+            Text(
+                text = stringResource(R.string.calendar_month_count, count),
+                style = MaterialTheme.typography.labelSmall,
+                color = scheme.onSurfaceVariant,
+            )
+            WeekCalendar.monthCells(month, firstDay).chunked(7).forEach { week ->
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    week.forEach { day ->
+                        val has = day != null && entries[day].orEmpty().isNotEmpty()
+                        Box(
+                            modifier = Modifier.weight(1f).height(12.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (day != null) {
+                                Text(
+                                    text = day.dayOfMonth.toString(),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontSize = 8.sp,
+                                    color = if (has) scheme.primary else scheme.onSurfaceVariant,
+                                    fontWeight = if (day == today) FontWeight.Bold else FontWeight.Normal,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Shifts the focus by one period in the current mode. */
+fun shiftFocus(mode: CalendarMode, focus: LocalDate, direction: Long): LocalDate = when (mode) {
+    CalendarMode.DAY -> focus.plusDays(direction)
+    CalendarMode.WEEK -> focus.plusWeeks(direction)
+    CalendarMode.MONTH -> focus.plusMonths(direction)
+    CalendarMode.YEAR -> focus.plusYears(direction)
+}
+
+/** First and last date the mode shows, so only that span is loaded. */
+fun visibleRange(mode: CalendarMode, focus: LocalDate, firstDay: DayOfWeek): Pair<LocalDate, LocalDate> = when (mode) {
+    CalendarMode.DAY -> focus to focus
+    CalendarMode.WEEK -> {
+        val days = WeekCalendar.weekDays(focus, firstDay)
+        days.first() to days.last()
+    }
+    CalendarMode.MONTH -> YearMonth.from(focus).let { it.atDay(1) to it.atEndOfMonth() }
+    CalendarMode.YEAR -> LocalDate.of(focus.year, 1, 1) to LocalDate.of(focus.year, 12, 31)
+}
+
+private fun modeLabelRes(mode: CalendarMode): Int = when (mode) {
+    CalendarMode.DAY -> R.string.calendar_mode_day
+    CalendarMode.WEEK -> R.string.calendar_mode_week
+    CalendarMode.MONTH -> R.string.calendar_mode_month
+    CalendarMode.YEAR -> R.string.calendar_mode_year
 }

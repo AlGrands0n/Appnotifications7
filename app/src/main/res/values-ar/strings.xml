@@ -225,7 +225,7 @@
     <string name="settings_backup_create">إنشاء نسخة احتياطية</string>
     <string name="settings_backup_restore">استعادة نسخة احتياطية</string>
     <string name="settings_backup_import">استيراد التذكيرات من ملف</string>
-    <string name="settings_backup_note">النسخة الاحتياطية ملف JSON واحد يحتوي على التذكيرات والفئات وقواعد التكرار والإنجازات والتكرارات المتجاوزة. ملفات الصوت غير مضمنة لأن التطبيق لا يخزنها بعد.</string>
+    <string name="settings_backup_note">النسخة الاحتياطية ملف JSON واحد يحتوي على التذكيرات والفئات وقواعد التكرار والإنجازات والتكرارات المتجاوزة. لا تُنسخ ملفات الصوت نفسها، بل تُحفظ أسماؤها وروابطها فقط، لذلك يجب أن يبقى الملف الأصلي على الجهاز.</string>
     <string name="backup_created">تم حفظ النسخة الاحتياطية</string>
     <string name="backup_failed">تعذّر إكمال النسخة الاحتياطية</string>
     <string name="backup_read_failed">تعذّر قراءة الملف</string>
@@ -239,4 +239,165 @@
     <string name="backup_confirm_import">إضافة</string>
     <string name="backup_invalid_title">لا يمكن استخدام هذا الملف</string>
     <string name="backup_invalid_body">لم يتغير أي شيء. المشكلات التي وُجدت في الملف:</string>
+
+    <!-- Navigation and common actions -->
+    <string name="nav_about">حول التطبيق</string>
+    <string name="nav_audio">مكتبة الصوت</string>
+    <string name="action_next">التالي</string>
+    <string name="action_move_up">نقل لأعلى</string>
+    <string name="action_move_down">نقل لأسفل</string>
+
+    <!-- About -->
+    <string name="about_version">الإصدار %1$s</string>
+    <string name="about_description">تحتفظ مومنتو بتذكيراتك على هذا الجهاز ولا ترسلها إلى أي مكان.</string>
+    <string name="about_privacy">لا يوجد حساب ولا إعلانات ولا صلاحية للإنترنت. تُحفظ النسخ الاحتياطية وملفات التقويم أو تُشارك فقط عندما تختار ذلك.</string>
+    <string name="about_developer">المطوّر: %1$s</string>
+    <string name="about_developer_name">AlGrands0n</string>
+
+    <!-- Audio library and playback -->
+    <string name="audio_all">الكل</string>
+    <string name="audio_cat_classical">كلاسيكي</string>
+    <string name="audio_cat_custom">مخصص</string>
+    <string name="audio_cat_electronic">إلكتروني</string>
+    <string name="audio_cat_gentle">هادئ</string>
+    <string name="audio_cat_motivational">تحفيزي</string>
+    <string name="audio_cat_nature">الطبيعة</string>
+    <string name="audio_cat_relaxing">استرخاء</string>
+    <string name="audio_cat_traditional">تراثي</string>
+    <string name="audio_category_title">الفئة</string>
+    <string name="audio_delete_body">سيُحذف “%1$s” من المكتبة، وتعود التذكيرات التي تستخدمه إلى الصوت الافتراضي.</string>
+    <string name="audio_delete_title">حذف هذا الصوت؟</string>
+    <string name="audio_duplicate">هذا الملف موجود في المكتبة بالفعل.</string>
+    <string name="audio_empty_body">استورد ملف صوت لاستخدامه كنغمة للتذكير.</string>
+    <string name="audio_empty_title">لا توجد أصوات بعد</string>
+    <string name="audio_import">استيراد صوت</string>
+    <string name="audio_imported">تم استيراد الصوت</string>
+    <string name="audio_missing">ملف الصوت غير موجود.</string>
+    <string name="audio_name_label">الاسم</string>
+    <string name="audio_preview">معاينة</string>
+    <string name="audio_rename">إعادة تسمية</string>
+    <string name="audio_stop">إيقاف</string>
+    <string name="audio_unsupported">نوع هذا الملف غير مدعوم.</string>
+
+    <!-- Calendar -->
+    <string name="calendar_mode_day">يوم</string>
+    <string name="calendar_mode_week">أسبوع</string>
+    <string name="calendar_mode_month">شهر</string>
+    <string name="calendar_mode_year">سنة</string>
+    <string name="calendar_month_count">عدد التذكيرات: %1$d</string>
+
+    <!-- Notification channels and daily summary -->
+    <string name="channel_summary">الملخص اليومي</string>
+    <string name="channel_summary_desc">عدد التذكيرات المنجزة والفائتة والقادمة لليوم.</string>
+    <string name="channel_custom_audio">تذكيرات بصوت مخصص</string>
+    <string name="channel_custom_audio_desc">تذكيرات تشغّل ملف الصوت الخاص بك أثناء عرض شاشة المنبه.</string>
+    <string name="summary_notif_title">يومك في مومنتو</string>
+    <string name="summary_notif_text">أُنجز %1$d من %2$d اليوم. الفائتة: %3$d. تذكيرات الغد: %4$d.</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_summary_title">الملخص اليومي</string>
+    <string name="dashboard_summary_today">المنجز اليوم: %1$d من %2$d</string>
+    <string name="dashboard_summary_missed">الفائتة: %1$d</string>
+    <string name="dashboard_summary_tomorrow">تذكيرات الغد: %1$d</string>
+    <string name="dash_section_stats">أرقام اليوم</string>
+    <string name="dash_section_summary">الملخص اليومي</string>
+    <string name="dash_section_week">هذا الأسبوع</string>
+    <string name="widget_next_none">لا يوجد شيء مجدول</string>
+
+    <!-- Lock and PIN -->
+    <string name="lock_title">مومنتو مقفل</string>
+    <string name="lock_body">أدخل رمز PIN لفتح مومنتو.</string>
+    <string name="lock_biometric_title">فتح مومنتو</string>
+    <string name="lock_biometric_action">استخدام البصمة أو الوجه</string>
+    <string name="lock_delete">حذف رقم</string>
+    <string name="lock_submit">فتح</string>
+    <string name="pin_set_title">ضبط رمز PIN</string>
+    <string name="pin_change_title">تغيير رمز PIN</string>
+    <string name="pin_remove_title">إزالة رمز PIN؟</string>
+    <string name="pin_remove_action">إزالة رمز PIN</string>
+    <string name="pin_remove_body">أدخل رمز PIN الحالي لإزالة القفل.</string>
+    <string name="pin_current_label">رمز PIN الحالي</string>
+    <string name="pin_new_label">رمز PIN الجديد</string>
+    <string name="pin_confirm_label">تأكيد رمز PIN</string>
+    <string name="pin_invalid">يجب أن يتكون رمز PIN من 4 إلى 8 أرقام.</string>
+    <string name="pin_mismatch">رمزا PIN غير متطابقين.</string>
+    <string name="pin_wrong">رمز PIN غير صحيح.</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_welcome_title">أهلًا بك في مومنتو</string>
+    <string name="onboarding_welcome_body">يساعدك مومنتو على تذكّر ما يهمّك في وقته. لنجهّزه في بضع خطوات.</string>
+    <string name="onboarding_notifications_title">الإشعارات</string>
+    <string name="onboarding_notifications_body">تعرض الإشعارات تذكيراتك عندما يحين موعدها.</string>
+    <string name="onboarding_alarms_title">التوقيت الدقيق</string>
+    <string name="onboarding_alarms_body">تجعل المنبهات الدقيقة التذكيرات ترنّ في موعدها. فعّلها، وألغِ قيود البطارية حتى لا تتأخر التذكيرات.</string>
+    <string name="onboarding_pin_title">قفل الخصوصية</string>
+    <string name="onboarding_pin_body">احمِ تذكيراتك برمز PIN. يمكنك تخطي هذه الخطوة.</string>
+    <string name="onboarding_done_title">أنت جاهز</string>
+    <string name="onboarding_done_body">يمكنك تغيير أي من هذه الإعدادات لاحقًا من الإعدادات.</string>
+    <string name="onboarding_step_count">الخطوة %1$d من %2$d</string>
+    <string name="onboarding_allow_notifications">السماح بالإشعارات</string>
+    <string name="onboarding_allow_exact">السماح بالمنبهات الدقيقة</string>
+    <string name="onboarding_allow_battery">السماح باستخدام البطارية</string>
+    <string name="onboarding_exact_on">المنبهات الدقيقة مسموح بها</string>
+    <string name="onboarding_exact_off">المنبهات الدقيقة غير مسموح بها</string>
+    <string name="onboarding_battery_on">استخدام البطارية غير مقيّد</string>
+    <string name="onboarding_battery_off">قيود البطارية قد تؤخر التذكيرات</string>
+    <string name="onboarding_pin_on">تم ضبط رمز PIN</string>
+    <string name="onboarding_pin_off">لم يُضبط رمز PIN</string>
+    <string name="onboarding_set_pin">ضبط رمز PIN</string>
+    <string name="onboarding_skip">تخطي</string>
+    <string name="onboarding_finish">إنهاء</string>
+    <string name="onboarding_granted">مسموح</string>
+    <string name="onboarding_not_granted">غير مسموح</string>
+
+    <!-- Quick add -->
+    <string name="quick_add_title">إضافة سريعة</string>
+    <string name="quick_add_intro">اكتب تذكيرًا أو قُله بالعربية أو الإنجليزية. ستعرض الشاشة ما فهمه التطبيق قبل أي حفظ.</string>
+    <string name="quick_add_hint">اكتبه كما تقوله</string>
+    <string name="quick_add_speak">تحدّث</string>
+    <string name="quick_add_speech_prompt">قل التذكير</string>
+    <string name="quick_add_speech_unavailable">الإدخال الصوتي غير متاح على هذا الجهاز.</string>
+    <string name="quick_add_read">قراءة</string>
+    <string name="quick_add_examples">أمثلة: “اتصل بأمي غدًا الساعة 6 مساءً”، “ادفع الإيجار يوم 1 من كل شهر”، “تمرين كل يوم الساعة 7 صباحًا”.</string>
+    <string name="quick_add_unreadable">لم أجد عنوانًا في هذا النص. جرّب إضافة كلمات أكثر.</string>
+    <string name="quick_add_confirm_title">راجع قبل الحفظ</string>
+    <string name="quick_add_repeat">التكرار: %1$s</string>
+    <string name="quick_add_default_date">لم يُذكر تاريخ، لذلك سيُستخدم اليوم.</string>
+    <string name="quick_add_default_time">لم يُذكر وقت، لذلك سيُستخدم %1$s.</string>
+    <string name="quick_add_edit_text">تعديل النص</string>
+
+    <!-- Settings -->
+    <string name="settings_time_format">تنسيق الوقت</string>
+    <string name="time_system">النظام</string>
+    <string name="time_12h">12 ساعة</string>
+    <string name="time_24h">24 ساعة</string>
+    <string name="settings_font_size">حجم النص</string>
+    <string name="font_small">صغير</string>
+    <string name="font_normal">عادي</string>
+    <string name="font_large">كبير</string>
+    <string name="font_xlarge">كبير جدًا</string>
+    <string name="settings_calendar">التقويم</string>
+    <string name="settings_first_day">أول يوم في الأسبوع</string>
+    <string name="settings_dashboard">لوحة البداية</string>
+    <string name="settings_dashboard_hint">اختر الأقسام التي تظهر وترتيبها.</string>
+    <string name="settings_volume">مستوى صوت المنبه</string>
+    <string name="settings_percent">%1$d%%</string>
+    <string name="settings_audio_loop">تكرار الصوت المخصص</string>
+    <string name="settings_fade_in">التلاشي التدريجي</string>
+    <string name="settings_fade_off">إيقاف</string>
+    <string name="settings_seconds">%1$d ث</string>
+    <string name="settings_summary">الملخص اليومي</string>
+    <string name="settings_summary_hint">إشعار بأعداد اليوم يُرسل في الوقت الذي تختاره.</string>
+    <string name="settings_summary_time">وقت الملخص</string>
+    <string name="settings_security">الأمان</string>
+    <string name="settings_biometric">الفتح بالبصمة أو الوجه</string>
+    <string name="settings_pin_hint">يُقفل التطبيق عند مغادرته. لا توجد طريقة داخل التطبيق لاسترجاع رمز PIN المنسي، فاحفظه في مكان آمن.</string>
+
+    <!-- Bulk selection on list screens -->
+    <string name="list_selected_count">تم تحديد %1$d</string>
+
+    <!-- Reminder sound in the editor -->
+    <string name="editor_sound_label">الصوت</string>
+    <string name="editor_sound_default">صوت المنبه الافتراضي</string>
+    <string name="editor_sound_none">استورد ملفات صوت من مكتبة الصوت لاختيار صوتك هنا.</string>
 </resources>

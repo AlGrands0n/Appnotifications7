@@ -56,6 +56,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.momento.app.R
 import com.momento.app.alarm.Permissions
+import com.momento.app.domain.DailySummaries
+import com.momento.app.domain.DashboardSection
 import com.momento.app.domain.DayEntry
 import com.momento.app.domain.Dashboard
 import com.momento.app.domain.ItemState
@@ -89,6 +91,7 @@ fun DashboardScreen(
 ) {
     val snapshot by vm.snapshot.collectAsState()
     val dashboard by vm.dashboard.collectAsState()
+    val settings by vm.settings.collectAsState()
     val locale = currentLocale()
     val context = LocalContext.current
     val permissions = rememberPermissionSnapshot()
@@ -96,6 +99,10 @@ fun DashboardScreen(
     val scope = rememberCoroutineScope()
     val undoLabel = stringResource(R.string.action_undo)
     val completedMessage = stringResource(R.string.snackbar_completed)
+    val today = LocalDate.now()
+    val summary = remember(snapshot) {
+        DailySummaries.forDay(snapshot.items, today, snapshot.now, ZoneId.systemDefault())
+    }
 
     fun completeEntry(entry: DayEntry) {
         val id = entry.reminder.id
@@ -143,7 +150,6 @@ fun DashboardScreen(
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { innerPadding ->
-        val today = LocalDate.now()
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
@@ -166,78 +172,93 @@ fun DashboardScreen(
                 }
             }
 
-            item(key = "next") {
-                NextUpCard(
-                    item = dashboard.nextUp,
-                    now = snapshot.now,
-                    locale = locale,
-                    onOpen = onOpenReminder,
-                )
-            }
+            // Sections appear in the order and visibility chosen in Settings.
+            settings.dashboard.visible().forEach { section ->
+                when (section) {
+                    DashboardSection.NEXT_UP -> item(key = "next") {
+                        NextUpCard(
+                            item = dashboard.nextUp,
+                            now = snapshot.now,
+                            locale = locale,
+                            onOpen = onOpenReminder,
+                        )
+                    }
 
-            item(key = "stats") {
-                StatsRow(
-                    todayTotal = dashboard.todayEntries.size,
-                    todayDone = dashboard.todayEntries.count { it.done },
-                    overdue = dashboard.overdue.size,
-                )
-            }
+                    DashboardSection.STATS -> item(key = "stats") {
+                        StatsRow(
+                            todayTotal = dashboard.todayEntries.size,
+                            todayDone = dashboard.todayEntries.count { it.done },
+                            overdue = dashboard.overdue.size,
+                        )
+                    }
 
-            item(key = "week") {
-                WeekStrip(counts = dashboard.weekCounts, today = today, locale = locale)
-            }
+                    DashboardSection.WEEK -> item(key = "week") {
+                        WeekStrip(counts = dashboard.weekCounts, today = today, locale = locale)
+                    }
 
-            item(key = "today-title") { SectionTitle(stringResource(R.string.dashboard_today)) }
+                    DashboardSection.SUMMARY -> item(key = "summary") {
+                        SummaryCard(
+                            done = summary.done,
+                            total = summary.total,
+                            missed = summary.missed,
+                            tomorrow = summary.tomorrow,
+                        )
+                    }
 
-            if (dashboard.todayEntries.isEmpty()) {
-                item(key = "today-empty") { HintText(stringResource(R.string.dashboard_today_empty)) }
-            } else {
-                items(
-                    items = dashboard.todayEntries,
-                    key = { "today-${it.reminder.id}-${it.occurrence.epochDay}" },
-                ) { entry ->
-                    EntryRow(
-                        entry = entry,
-                        locale = locale,
-                        onOpen = { onOpenReminder(entry.reminder.id) },
-                        onToggle = { completeEntry(entry) },
-                    )
-                }
-            }
+                    DashboardSection.TODAY -> {
+                        item(key = "today-title") { SectionTitle(stringResource(R.string.dashboard_today)) }
+                        if (dashboard.todayEntries.isEmpty()) {
+                            item(key = "today-empty") { HintText(stringResource(R.string.dashboard_today_empty)) }
+                        } else {
+                            items(
+                                items = dashboard.todayEntries,
+                                key = { "today-${it.reminder.id}-${it.occurrence.epochDay}" },
+                            ) { entry ->
+                                EntryRow(
+                                    entry = entry,
+                                    locale = locale,
+                                    onOpen = { onOpenReminder(entry.reminder.id) },
+                                    onToggle = { completeEntry(entry) },
+                                )
+                            }
+                        }
+                    }
 
-            if (dashboard.overdue.isNotEmpty()) {
-                item(key = "overdue-title") { SectionTitle(stringResource(R.string.dashboard_overdue)) }
-                items(dashboard.overdue, key = { "overdue-${it.reminder.id}" }) { item ->
-                    ItemRow(
-                        item = item,
-                        locale = locale,
-                        onOpen = { onOpenReminder(item.reminder.id) },
-                        onComplete = { completeItem(item) },
-                    )
-                }
-            }
+                    DashboardSection.OVERDUE -> if (dashboard.overdue.isNotEmpty()) {
+                        item(key = "overdue-title") { SectionTitle(stringResource(R.string.dashboard_overdue)) }
+                        items(dashboard.overdue, key = { "overdue-${it.reminder.id}" }) { item ->
+                            ItemRow(
+                                item = item,
+                                locale = locale,
+                                onOpen = { onOpenReminder(item.reminder.id) },
+                                onComplete = { completeItem(item) },
+                            )
+                        }
+                    }
 
-            if (dashboard.important.isNotEmpty()) {
-                item(key = "important-title") { SectionTitle(stringResource(R.string.dashboard_important)) }
-                items(dashboard.important, key = { "important-${it.reminder.id}" }) { item ->
-                    ItemRow(
-                        item = item,
-                        locale = locale,
-                        onOpen = { onOpenReminder(item.reminder.id) },
-                        onComplete = { completeItem(item) },
-                    )
-                }
-            }
+                    DashboardSection.IMPORTANT -> if (dashboard.important.isNotEmpty()) {
+                        item(key = "important-title") { SectionTitle(stringResource(R.string.dashboard_important)) }
+                        items(dashboard.important, key = { "important-${it.reminder.id}" }) { item ->
+                            ItemRow(
+                                item = item,
+                                locale = locale,
+                                onOpen = { onOpenReminder(item.reminder.id) },
+                                onComplete = { completeItem(item) },
+                            )
+                        }
+                    }
 
-            if (dashboard.recent.isNotEmpty()) {
-                item(key = "recent-title") { SectionTitle(stringResource(R.string.dashboard_recent)) }
-                items(dashboard.recent, key = { "recent-${it.reminder.id}" }) { item ->
-                    ItemRow(
-                        item = item,
-                        locale = locale,
-                        onOpen = { onOpenReminder(item.reminder.id) },
-                        onComplete = null,
-                    )
+                    DashboardSection.RECENT -> if (dashboard.recent.isNotEmpty()) {
+                        item(key = "recent-title") { SectionTitle(stringResource(R.string.dashboard_recent)) }
+                        items(dashboard.recent, key = { "recent-${it.reminder.id}" }) { item ->
+                            ItemRow(
+                                item = item,
+                                locale = locale,
+                                onOpen = { onOpenReminder(item.reminder.id) },
+                                onComplete = null,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -425,6 +446,39 @@ private fun StatTile(
                 style = MaterialTheme.typography.labelMedium,
                 color = scheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SummaryCard(done: Int, total: Int, missed: Int, tomorrow: Int) {
+    val scheme = MaterialTheme.colorScheme
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = scheme.surface),
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                text = stringResource(R.string.dashboard_summary_title),
+                style = MaterialTheme.typography.titleSmall,
+                color = scheme.primary,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = stringResource(R.string.dashboard_summary_today, done, total),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                text = stringResource(R.string.dashboard_summary_missed, missed),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (missed > 0) scheme.error else scheme.onSurfaceVariant,
+            )
+            Text(
+                text = stringResource(R.string.dashboard_summary_tomorrow, tomorrow),
+                style = MaterialTheme.typography.bodyMedium,
+                color = scheme.onSurfaceVariant,
             )
         }
     }

@@ -2,6 +2,7 @@
 
 package com.momento.app.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,6 +15,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Notifications
@@ -54,6 +59,9 @@ import com.momento.app.ui.navigation.ListKind
 import java.time.LocalDate
 import java.time.ZoneId
 
+/** The bulk actions that need the user to confirm first. */
+private enum class BulkConfirm { TRASH, FOREVER }
+
 @Composable
 fun ListScreen(
     vm: MomentoViewModel,
@@ -68,6 +76,9 @@ fun ListScreen(
     val locale = currentLocale()
     var query by remember { mutableStateOf("") }
     var pendingDelete by remember { mutableStateOf<Long?>(null) }
+    // Selection belongs to one list, so it resets when the user opens another list or category.
+    var selected by remember(kind, categoryId) { mutableStateOf(emptySet<Long>()) }
+    var bulkConfirm by remember(kind, categoryId) { mutableStateOf<BulkConfirm?>(null) }
     val snackbar = remember { SnackbarHostState() }
 
     val today: LocalDate = snapshot.now.atZone(ZoneId.systemDefault()).toLocalDate()
@@ -80,17 +91,81 @@ fun ListScreen(
         stringResource(kind.titleRes)
     }
 
+    // Only items that are on screen take part in bulk actions.
+    val chosen = visible.filter { it.reminder.id in selected }
+    val chosenIds: Set<Long> = chosen.map { it.reminder.id }.toSet()
+    val selecting = chosen.isNotEmpty()
+
+    fun toggle(id: Long) {
+        selected = if (id in selected) selected - id else selected + id
+    }
+
+    fun clearSelection() {
+        selected = emptySet()
+    }
+
+    fun completeChosen() {
+        val pairs = chosen.mapNotNull { item -> item.active?.let { item.reminder.id to it.epochDay } }
+        if (pairs.isNotEmpty()) vm.completeAll(pairs)
+        clearSelection()
+    }
+
+    fun archiveChosen() {
+        vm.setStatusAll(chosenIds, ReminderStatus.ARCHIVED)
+        clearSelection()
+    }
+
+    fun restoreChosen() {
+        vm.setStatusAll(chosenIds, ReminderStatus.ACTIVE)
+        clearSelection()
+    }
+
+    // The system back button clears the selection first, before it leaves the screen.
+    BackHandler(enabled = selecting) { clearSelection() }
+
     Scaffold(
         topBar = {
-            MomentoTopBar(
-                title = title,
-                navIcon = Icons.Filled.Menu,
-                navDescription = stringResource(R.string.action_menu),
-                onNav = onMenu,
-            )
+            if (selecting) {
+                MomentoTopBar(
+                    title = stringResource(R.string.list_selected_count, chosen.size),
+                    navIcon = Icons.Filled.Close,
+                    navDescription = stringResource(R.string.action_cancel),
+                    onNav = { clearSelection() },
+                    actions = {
+                        if (recycle) {
+                            IconButton(onClick = { restoreChosen() }) {
+                                Icon(Icons.Filled.Restore, contentDescription = stringResource(R.string.action_restore))
+                            }
+                        } else {
+                            IconButton(onClick = { completeChosen() }) {
+                                Icon(Icons.Filled.CheckCircle, contentDescription = stringResource(R.string.action_complete))
+                            }
+                            IconButton(onClick = { archiveChosen() }) {
+                                Icon(Icons.Filled.Archive, contentDescription = stringResource(R.string.action_archive))
+                            }
+                        }
+                        if (kind == ListKind.TRASH) {
+                            IconButton(onClick = { bulkConfirm = BulkConfirm.FOREVER }) {
+                                Icon(Icons.Filled.DeleteForever, contentDescription = stringResource(R.string.action_delete_forever))
+                            }
+                        } else {
+                            IconButton(onClick = { bulkConfirm = BulkConfirm.TRASH }) {
+                                Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.action_move_to_trash))
+                            }
+                        }
+                    },
+                )
+            } else {
+                MomentoTopBar(
+                    title = title,
+                    navIcon = Icons.Filled.Menu,
+                    navDescription = stringResource(R.string.action_menu),
+                    onNav = onMenu,
+                )
+            }
         },
         floatingActionButton = {
-            if (!recycle) {
+            if (!recycle && !selecting) {
                 FloatingActionButton(onClick = onCreate) {
                     Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.action_quick_add))
                 }
@@ -101,7 +176,10 @@ fun ListScreen(
         Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
             OutlinedTextField(
                 value = query,
-                onValueChange = { query = it },
+                onValueChange = {
+                    query = it
+                    clearSelection()
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -126,11 +204,15 @@ fun ListScreen(
                 ) {
                     items(visible, key = { it.reminder.id }) { item ->
                         val id = item.reminder.id
+                        val onOpen: () -> Unit = {
+                            // While anything is selected, a tap toggles the row instead of opening it.
+                            if (selecting) toggle(id) else onOpenReminder(id)
+                        }
                         if (recycle) {
                             ItemRow(
                                 item = item,
                                 locale = locale,
-                                onOpen = { onOpenReminder(id) },
+                                onOpen = onOpen,
                                 onComplete = null,
                                 trailing = {
                                     RecycleActions(
@@ -145,6 +227,8 @@ fun ListScreen(
                                         },
                                     )
                                 },
+                                selected = id in selected,
+                                onLongClick = { toggle(id) },
                             )
                         } else {
                             val completeAction: (() -> Unit)? = item.active?.let { active ->
@@ -153,8 +237,10 @@ fun ListScreen(
                             ItemRow(
                                 item = item,
                                 locale = locale,
-                                onOpen = { onOpenReminder(id) },
+                                onOpen = onOpen,
                                 onComplete = completeAction,
+                                selected = id in selected,
+                                onLongClick = { toggle(id) },
                             )
                         }
                     }
@@ -179,6 +265,38 @@ fun ListScreen(
             },
             dismissButton = {
                 TextButton(onClick = { pendingDelete = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+
+    val pendingBulk = bulkConfirm
+    if (pendingBulk != null) {
+        val isTrash = pendingBulk == BulkConfirm.TRASH
+        AlertDialog(
+            onDismissRequest = { bulkConfirm = null },
+            title = {
+                Text(stringResource(if (isTrash) R.string.confirm_trash_title else R.string.confirm_forever_title))
+            },
+            text = {
+                Text(stringResource(if (isTrash) R.string.confirm_trash_body else R.string.confirm_forever_body))
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (isTrash) {
+                        vm.setStatusAll(chosenIds, ReminderStatus.DELETED)
+                    } else {
+                        chosenIds.forEach { vm.deleteForever(it) }
+                    }
+                    bulkConfirm = null
+                    clearSelection()
+                }) {
+                    Text(stringResource(if (isTrash) R.string.action_move_to_trash else R.string.action_delete_forever))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { bulkConfirm = null }) {
                     Text(stringResource(R.string.action_cancel))
                 }
             },
