@@ -21,7 +21,7 @@ class AlarmReceiver : BroadcastReceiver() {
         container.appScope.launch {
             try {
                 container.repository.onAlarmFired(
-                    reminderId = reminderId,
+                    id = reminderId,
                     epochDay = epochDay,
                     kind = kind,
                     snoozeMinutes = container.settings.current().snoozeMinutes,
