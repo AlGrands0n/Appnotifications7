@@ -222,4 +222,21 @@
     <string name="settings_export_note">يصدّر المواعيد من قبل 30 يومًا حتى سنة قادمة.</string>
     <string name="export_done">تم تصدير التقويم</string>
     <string name="export_failed">فشل التصدير</string>
+    <string name="settings_backup_create">إنشاء نسخة احتياطية</string>
+    <string name="settings_backup_restore">استعادة نسخة احتياطية</string>
+    <string name="settings_backup_import">استيراد التذكيرات من ملف</string>
+    <string name="settings_backup_note">النسخة الاحتياطية ملف JSON واحد يحتوي على التذكيرات والفئات وقواعد التكرار والإنجازات والتكرارات المتجاوزة. ملفات الصوت غير مضمنة لأن التطبيق لا يخزنها بعد.</string>
+    <string name="backup_created">تم حفظ النسخة الاحتياطية</string>
+    <string name="backup_failed">تعذّر إكمال النسخة الاحتياطية</string>
+    <string name="backup_read_failed">تعذّر قراءة الملف</string>
+    <string name="backup_restored">تمت استعادة النسخة الاحتياطية</string>
+    <string name="backup_restore_title">استبدال جميع البيانات؟</string>
+    <string name="backup_restore_body">سيتم حذف التذكيرات والفئات والإنجازات والتكرارات المتجاوزة الحالية، واستبدالها بمحتوى النسخة: %1$d تذكيرًا و%2$d فئة و%3$d إنجازًا و%4$d تكرارًا متجاوزًا. لا يمكن التراجع عن هذا.</string>
+    <string name="backup_import_title">إضافة التذكيرات من هذه النسخة؟</string>
+    <string name="backup_import_body">ستتم إضافة %1$d تذكيرًا من نسخة تحتوي على %2$d فئة كعناصر جديدة. ستبقى بياناتك الحالية كما هي، وستُستخدم الفئات ذات الاسم نفسه من جديد.</string>
+    <string name="backup_imported">تمت إضافة %1$d تذكيرًا</string>
+    <string name="backup_confirm_restore">استبدال</string>
+    <string name="backup_confirm_import">إضافة</string>
+    <string name="backup_invalid_title">لا يمكن استخدام هذا الملف</string>
+    <string name="backup_invalid_body">لم يتغير أي شيء. المشكلات التي وُجدت في الملف:</string>
 </resources>

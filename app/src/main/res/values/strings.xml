@@ -222,4 +222,21 @@
     <string name="settings_export_note">Exports occurrences from 30 days ago to one year ahead.</string>
     <string name="export_done">Calendar exported</string>
     <string name="export_failed">Export failed</string>
+    <string name="settings_backup_create">Create backup</string>
+    <string name="settings_backup_restore">Restore backup</string>
+    <string name="settings_backup_import">Import reminders from a file</string>
+    <string name="settings_backup_note">A backup is one JSON file with reminders, categories, repeat rules, completions and skipped occurrences. Audio files are not included because the app does not store audio yet.</string>
+    <string name="backup_created">Backup saved</string>
+    <string name="backup_failed">Could not complete the backup</string>
+    <string name="backup_read_failed">The file could not be read</string>
+    <string name="backup_restored">Backup restored</string>
+    <string name="backup_restore_title">Replace all data?</string>
+    <string name="backup_restore_body">This deletes the current reminders, categories, completions and skipped occurrences and replaces them with the backup: %1$d reminders, %2$d categories, %3$d completions and %4$d skipped occurrences. This cannot be undone.</string>
+    <string name="backup_import_title">Add reminders from this backup?</string>
+    <string name="backup_import_body">Adds %1$d reminders from a backup with %2$d categories as new items. Your existing data stays unchanged. Categories with the same name are reused.</string>
+    <string name="backup_imported">Added %1$d reminders</string>
+    <string name="backup_confirm_restore">Replace</string>
+    <string name="backup_confirm_import">Add</string>
+    <string name="backup_invalid_title">This file cannot be used</string>
+    <string name="backup_invalid_body">Nothing was changed. Problems found in the file:</string>
 </resources>

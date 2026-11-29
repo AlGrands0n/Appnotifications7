@@ -1,8 +1,12 @@
 package com.momento.app.data
 
+import androidx.room.withTransaction
 import com.momento.app.alarm.AlarmScheduler
 import com.momento.app.alarm.Notifier
+import com.momento.app.domain.BackupData
 import com.momento.app.domain.Category
+import com.momento.app.domain.CompletionRecord
+import com.momento.app.domain.ExclusionRecord
 import com.momento.app.domain.Reminder
 import com.momento.app.domain.ReminderStatus
 import kotlinx.coroutines.flow.Flow
@@ -13,10 +17,11 @@ import kotlinx.coroutines.flow.map
  * reminder fires goes through [reschedule], so alarms always match the database.
  */
 class ReminderRepository(
-    private val dao: MomentoDao,
+    private val database: MomentoDatabase,
     private val scheduler: AlarmScheduler,
     private val notifier: Notifier,
 ) {
+    private val dao: MomentoDao = database.dao()
 
     val reminders: Flow<List<Reminder>> =
         dao.observeReminders().map { rows -> rows.map { it.toDomain() } }
@@ -181,4 +186,118 @@ class ReminderRepository(
         dao.moveReminders(fromId = id, toId = fallback)
         dao.deleteCategory(id)
     }
+
+    /** Reads everything a backup contains in one consistent snapshot. */
+    suspend fun createBackup(exportedAt: Long): BackupData = database.withTransaction {
+        BackupData(
+            exportedAt = exportedAt,
+            categories = dao.allCategories().map { it.toDomain() },
+            reminders = dao.allReminders().map { it.toDomain() },
+            completions = dao.allCompletions().map {
+                CompletionRecord(reminderId = it.reminderId, epochDay = it.epochDay, completedAt = it.completedAt)
+            },
+            exclusions = dao.allExclusions().map {
+                ExclusionRecord(reminderId = it.reminderId, epochDay = it.epochDay)
+            },
+        )
+    }
+
+    /**
+     * Replaces all reminders, categories, completions and skipped occurrences with
+     * the backup's content. Ids come from the backup so references stay valid.
+     * Callers must have shown the user a confirmation first.
+     */
+    suspend fun replaceAll(backup: BackupData) {
+        dao.allReminders().forEach { scheduler.cancelAll(it.id) }
+        database.withTransaction {
+            dao.deleteAllCompletions()
+            dao.deleteAllExclusions()
+            dao.deleteAllReminders()
+            dao.deleteAllCategories()
+            backup.categories.forEach { dao.insertCategory(it.toEntity()) }
+            backup.reminders.forEach { dao.insertReminder(it.toEntity()) }
+            backup.completions.forEach {
+                dao.insertCompletion(CompletionEntity(reminderId = it.reminderId, epochDay = it.epochDay, completedAt = it.completedAt))
+            }
+            backup.exclusions.forEach {
+                dao.insertExclusion(ExclusionEntity(reminderId = it.reminderId, epochDay = it.epochDay))
+            }
+        }
+        rescheduleAll()
+    }
+
+    /**
+     * Adds the backup's reminders as new items next to the existing data. Reminder
+     * ids are reassigned. Categories are matched by key or name and created when
+     * missing. Nothing that already exists is changed or removed.
+     */
+    suspend fun importAsNew(backup: BackupData): ImportSummary {
+        val (summary, newReminderIds) = database.withTransaction {
+            val known = dao.allCategories().toMutableList()
+            var nextOrder = (known.maxOfOrNull { it.sortOrder } ?: 0) + 1
+            var categoriesCreated = 0
+            val categoryIds = HashMap<Long, Long>()
+            backup.categories.forEach { incoming ->
+                val match = known.firstOrNull { existing ->
+                    if (incoming.nameKey != null) {
+                        existing.nameKey == incoming.nameKey
+                    } else {
+                        existing.name == incoming.name
+                    }
+                }
+                if (match != null) {
+                    categoryIds[incoming.id] = match.id
+                } else {
+                    val entity = CategoryEntity(
+                        name = incoming.name,
+                        nameKey = incoming.nameKey,
+                        colorArgb = incoming.colorArgb,
+                        sortOrder = nextOrder++,
+                    )
+                    val newId = dao.insertCategory(entity)
+                    known += entity.copy(id = newId)
+                    categoryIds[incoming.id] = newId
+                    categoriesCreated++
+                }
+            }
+
+            val reminderIds = HashMap<Long, Long>()
+            backup.reminders.forEach { incoming ->
+                // Validation guarantees every reminder names a category in the backup.
+                val categoryId = checkNotNull(categoryIds[incoming.categoryId])
+                reminderIds[incoming.id] = dao.insertReminder(
+                    incoming.copy(id = 0L, categoryId = categoryId).toEntity(),
+                )
+            }
+            val completions = backup.completions.filter { reminderIds.containsKey(it.reminderId) }
+            completions.forEach {
+                dao.insertCompletion(
+                    CompletionEntity(reminderId = checkNotNull(reminderIds[it.reminderId]), epochDay = it.epochDay, completedAt = it.completedAt),
+                )
+            }
+            val exclusions = backup.exclusions.filter { reminderIds.containsKey(it.reminderId) }
+            exclusions.forEach {
+                dao.insertExclusion(
+                    ExclusionEntity(reminderId = checkNotNull(reminderIds[it.reminderId]), epochDay = it.epochDay),
+                )
+            }
+
+            ImportSummary(
+                reminders = reminderIds.size,
+                categoriesCreated = categoriesCreated,
+                completions = completions.size,
+                exclusions = exclusions.size,
+            ) to reminderIds.values.toList()
+        }
+        newReminderIds.forEach { reschedule(it) }
+        return summary
+    }
 }
+
+/** What an import added to the database. */
+data class ImportSummary(
+    val reminders: Int,
+    val categoriesCreated: Int,
+    val completions: Int,
+    val exclusions: Int,
+)

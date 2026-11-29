@@ -71,6 +71,14 @@ fun CategoryEntity.toDomain(): Category = Category(
     sortOrder = sortOrder,
 )
 
+fun Category.toEntity(): CategoryEntity = CategoryEntity(
+    id = id,
+    name = name,
+    nameKey = nameKey,
+    colorArgb = colorArgb,
+    sortOrder = sortOrder,
+)
+
 /** Bit 0 is Monday, bit 6 is Sunday. */
 fun daysToMask(days: Set<DayOfWeek>): Int =
     days.fold(0) { mask, day -> mask or (1 shl (day.value - 1)) }

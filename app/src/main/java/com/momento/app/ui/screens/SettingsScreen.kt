@@ -5,6 +5,7 @@ package com.momento.app.ui.screens
 import android.Manifest
 import android.app.Activity
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -20,16 +21,22 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -37,20 +44,29 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.momento.app.R
 import com.momento.app.alarm.Permissions
+import com.momento.app.data.BackupFiles
+import com.momento.app.domain.BackupData
+import com.momento.app.domain.BackupParseResult
 import com.momento.app.settings.AppLanguage
 import com.momento.app.settings.ThemeMode
 import com.momento.app.ui.MomentoViewModel
 import com.momento.app.ui.components.MomentoTopBar
 import com.momento.app.ui.components.SectionTitle
 import com.momento.app.ui.components.rememberPermissionSnapshot
-import android.widget.Toast
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.runtime.rememberCoroutineScope
+import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private val SNOOZE_CHOICES = listOf(5, 10, 15, 30)
+
+/** Types offered when picking a backup. Some file managers label JSON as generic bytes. */
+private val BACKUP_MIME_TYPES = arrayOf("application/json", "text/plain", "application/octet-stream")
+
+private enum class BackupAction { RESTORE, IMPORT }
+
+/** A validated backup that is waiting for the user to confirm it. */
+private data class PendingBackup(val action: BackupAction, val data: BackupData)
 
 @Composable
 fun SettingsScreen(vm: MomentoViewModel, onMenu: () -> Unit) {
@@ -58,6 +74,11 @@ fun SettingsScreen(vm: MomentoViewModel, onMenu: () -> Unit) {
     val permissions = rememberPermissionSnapshot()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+
+    var backupAction by remember { mutableStateOf(BackupAction.RESTORE) }
+    var pending by remember { mutableStateOf<PendingBackup?>(null) }
+    var invalidProblems by remember { mutableStateOf<List<String>?>(null) }
+
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("text/calendar"),
     ) { uri ->
@@ -80,6 +101,50 @@ fun SettingsScreen(vm: MomentoViewModel, onMenu: () -> Unit) {
         }
     }
 
+    val backupSaveLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val ok = runCatching {
+                    val text = vm.createBackupText()
+                    withContext(Dispatchers.IO) { BackupFiles.write(context, uri, text) }
+                }.isSuccess
+                Toast.makeText(
+                    context,
+                    if (ok) R.string.backup_created else R.string.backup_failed,
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+        }
+    }
+
+    val backupOpenLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            val action = backupAction
+            scope.launch {
+                val text = runCatching {
+                    withContext(Dispatchers.IO) { BackupFiles.read(context, uri) }
+                }.getOrNull()
+                if (text == null) {
+                    Toast.makeText(context, R.string.backup_read_failed, Toast.LENGTH_SHORT).show()
+                } else {
+                    // Validation only; nothing changes until the user confirms the dialog below.
+                    when (val parsed = vm.parseBackup(text)) {
+                        is BackupParseResult.Valid -> {
+                            pending = PendingBackup(action, parsed.data)
+                        }
+                        is BackupParseResult.Invalid -> {
+                            invalidProblems = parsed.problems
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     val themeLabels = mapOf(
         ThemeMode.SYSTEM to stringResource(R.string.theme_system),
         ThemeMode.LIGHT to stringResource(R.string.theme_light),
@@ -94,6 +159,73 @@ fun SettingsScreen(vm: MomentoViewModel, onMenu: () -> Unit) {
     val requestNotifications = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { _ -> }
+
+    pending?.let { request ->
+        val isRestore = request.action == BackupAction.RESTORE
+        val data = request.data
+        AlertDialog(
+            onDismissRequest = { pending = null },
+            title = {
+                Text(stringResource(if (isRestore) R.string.backup_restore_title else R.string.backup_import_title))
+            },
+            text = {
+                Text(
+                    if (isRestore) {
+                        stringResource(
+                            R.string.backup_restore_body,
+                            data.reminders.size,
+                            data.categories.size,
+                            data.completions.size,
+                            data.exclusions.size,
+                        )
+                    } else {
+                        stringResource(R.string.backup_import_body, data.reminders.size, data.categories.size)
+                    },
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pending = null
+                        scope.launch {
+                            val message = runCatching {
+                                if (isRestore) {
+                                    vm.restoreBackup(data)
+                                    context.getString(R.string.backup_restored)
+                                } else {
+                                    val summary = vm.importBackup(data)
+                                    context.getString(R.string.backup_imported, summary.reminders)
+                                }
+                            }.getOrElse { context.getString(R.string.backup_failed) }
+                            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                ) {
+                    Text(
+                        stringResource(
+                            if (isRestore) R.string.backup_confirm_restore else R.string.backup_confirm_import,
+                        ),
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pending = null }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
+
+    invalidProblems?.let { problems ->
+        AlertDialog(
+            onDismissRequest = { invalidProblems = null },
+            title = { Text(stringResource(R.string.backup_invalid_title)) },
+            text = {
+                Text(stringResource(R.string.backup_invalid_body) + "\n\n" + problems.joinToString("\n"))
+            },
+            confirmButton = {
+                TextButton(onClick = { invalidProblems = null }) { Text(stringResource(R.string.action_ok)) }
+            },
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -163,6 +295,30 @@ fun SettingsScreen(vm: MomentoViewModel, onMenu: () -> Unit) {
                     }
                     Text(
                         text = stringResource(R.string.settings_export_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedButton(onClick = { backupSaveLauncher.launch("momento-backup-${LocalDate.now()}.json") }) {
+                        Text(stringResource(R.string.settings_backup_create))
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            backupAction = BackupAction.RESTORE
+                            backupOpenLauncher.launch(BACKUP_MIME_TYPES)
+                        },
+                    ) {
+                        Text(stringResource(R.string.settings_backup_restore))
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            backupAction = BackupAction.IMPORT
+                            backupOpenLauncher.launch(BACKUP_MIME_TYPES)
+                        },
+                    ) {
+                        Text(stringResource(R.string.settings_backup_import))
+                    }
+                    Text(
+                        text = stringResource(R.string.settings_backup_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

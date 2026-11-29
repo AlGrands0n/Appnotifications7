@@ -41,5 +41,5 @@ class AppContainer(context: Context) {
     private val scheduler: AlarmScheduler = AlarmScheduler(context)
     private val notifier: Notifier = Notifier(context)
 
-    val repository: ReminderRepository = ReminderRepository(database.dao(), scheduler, notifier)
+    val repository: ReminderRepository = ReminderRepository(database, scheduler, notifier)
 }

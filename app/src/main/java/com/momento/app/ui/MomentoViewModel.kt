@@ -4,7 +4,11 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.momento.app.MomentoApp
+import com.momento.app.data.ImportSummary
 import com.momento.app.data.ReminderRepository
+import com.momento.app.domain.BackupCodec
+import com.momento.app.domain.BackupData
+import com.momento.app.domain.BackupParseResult
 import com.momento.app.domain.Category
 import com.momento.app.domain.Dashboard
 import com.momento.app.domain.DayEntry
@@ -108,6 +112,24 @@ class MomentoViewModel(application: Application) : AndroidViewModel(application)
             )
         }
     }
+
+    /** The full backup file contents for everything in the database. */
+    suspend fun createBackupText(): String {
+        val data = repo.createBackup(exportedAt = System.currentTimeMillis())
+        return withContext(Dispatchers.Default) { BackupCodec.encode(data) }
+    }
+
+    /** Validates a backup file's text. Changes nothing. */
+    suspend fun parseBackup(text: String): BackupParseResult =
+        withContext(Dispatchers.Default) { BackupCodec.decode(text) }
+
+    /** Replaces all data with the backup. Only call after the user has confirmed. */
+    suspend fun restoreBackup(data: BackupData) {
+        repo.replaceAll(data)
+    }
+
+    /** Adds the backup's reminders next to existing data. Only call after the user has confirmed. */
+    suspend fun importBackup(data: BackupData): ImportSummary = repo.importAsNew(data)
 
     fun saveReminder(reminder: Reminder, onSaved: () -> Unit) {
         viewModelScope.launch {

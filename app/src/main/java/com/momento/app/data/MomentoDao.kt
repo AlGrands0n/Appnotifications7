@@ -95,4 +95,18 @@ interface MomentoDao {
 
     @Query("DELETE FROM categories WHERE id = :id")
     suspend fun deleteCategory(id: Long)
+
+    // Bulk deletes used by backup restore; always run inside one transaction.
+
+    @Query("DELETE FROM completions")
+    suspend fun deleteAllCompletions()
+
+    @Query("DELETE FROM exclusions")
+    suspend fun deleteAllExclusions()
+
+    @Query("DELETE FROM reminders")
+    suspend fun deleteAllReminders()
+
+    @Query("DELETE FROM categories")
+    suspend fun deleteAllCategories()
 }
