@@ -33,7 +33,8 @@ data class ParsedReminder(
  */
 object NaturalLanguage {
 
-    private const val DEFAULT_HOUR = 9
+    /** Hour used when a sentence gives a date but no time. */
+    const val DEFAULT_HOUR = 9
     private const val MAX_WEEKS_TO_SEARCH = 14
 
     private const val WS = "(?<![\\p{L}\\p{N}])" // start of a word

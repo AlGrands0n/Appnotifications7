@@ -2,7 +2,9 @@ package com.momento.app.domain
 
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
+import java.time.ZonedDateTime
 
 /**
  * Counts for one day, shown on the dashboard and in the optional daily summary
@@ -19,6 +21,17 @@ data class DailySummary(
 )
 
 object DailySummaries {
+
+    /**
+     * The next moment at [minutesAfterMidnight] that is strictly after [now], in
+     * now's own zone. A time equal to [now] counts as already passed.
+     */
+    fun nextTrigger(now: ZonedDateTime, minutesAfterMidnight: Int): ZonedDateTime {
+        val minutes = minutesAfterMidnight.coerceIn(0, 24 * 60 - 1)
+        val time = LocalTime.of(minutes / 60, minutes % 60)
+        val todayAt = now.toLocalDate().atTime(time).atZone(now.zone)
+        return if (todayAt.isAfter(now)) todayAt else now.toLocalDate().plusDays(1).atTime(time).atZone(now.zone)
+    }
 
     fun forDay(
         items: List<ReminderItem>,

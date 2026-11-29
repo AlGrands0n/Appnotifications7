@@ -4,6 +4,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
+import java.time.ZonedDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -40,6 +41,28 @@ class DailySummaryTest {
         assertEquals(1, summary.pending)
         assertEquals(1, summary.missed)
         assertEquals(1, summary.tomorrow)
+    }
+
+    @Test
+    fun nextTriggerIsTodayWhenStillAheadOtherwiseTomorrow() {
+        val evening = ZonedDateTime.of(2026, 11, 29, 20, 0, 0, 0, zone)
+        assertEquals(
+            ZonedDateTime.of(2026, 11, 30, 8, 0, 0, 0, zone),
+            DailySummaries.nextTrigger(evening, 8 * 60),
+        )
+
+        val early = ZonedDateTime.of(2026, 11, 29, 7, 0, 0, 0, zone)
+        assertEquals(
+            ZonedDateTime.of(2026, 11, 29, 8, 0, 0, 0, zone),
+            DailySummaries.nextTrigger(early, 8 * 60),
+        )
+
+        // Exactly on the trigger time counts as passed, so the alarm cannot re-fire at once.
+        val exact = ZonedDateTime.of(2026, 11, 29, 8, 0, 0, 0, zone)
+        assertEquals(
+            ZonedDateTime.of(2026, 11, 30, 8, 0, 0, 0, zone),
+            DailySummaries.nextTrigger(exact, 8 * 60),
+        )
     }
 
     @Test
