@@ -70,6 +70,7 @@ class BootReceiver : BroadcastReceiver() {
         container.appScope.launch {
             try {
                 container.repository.rescheduleAll()
+                container.dailySummary.sync(container.settings.current())
             } finally {
                 result.finish()
             }
