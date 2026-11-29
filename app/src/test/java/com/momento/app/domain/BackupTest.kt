@@ -200,4 +200,38 @@ class BackupTest {
         val text = BackupCodec.encode(backup.copy(reminders = listOf(crowded)))
         assertTrue(problemsOf(text).anyContaining("reminders[0]", "alertOffsetsMinutes"))
     }
+
+    private val audio = AudioAsset(
+        id = 5,
+        displayName = "صوت الصباح",
+        uri = "content://com.android.providers.media.documents/document/audio%3A42",
+        mimeType = "audio/mpeg",
+        durationMs = 12_500L,
+        category = AudioCategory.GENTLE,
+        createdAt = 1_764_000_000_000L,
+    )
+
+    @Test
+    fun audioAssetsAndReminderReferencesRoundTrip() {
+        val withAudio = backup.copy(
+            reminders = listOf(reminders[0].copy(audioId = 5L), reminders[1]),
+            audioAssets = listOf(audio),
+        )
+        assertEquals(withAudio, decodeValid(BackupCodec.encode(withAudio)))
+    }
+
+    @Test
+    fun reminderPointingAtMissingAudioIsRejected() {
+        val text = BackupCodec.encode(
+            backup.copy(reminders = listOf(reminders[0].copy(audioId = 99L)), audioAssets = listOf(audio)),
+        )
+        assertTrue(problemsOf(text).anyContaining("uses audio 99"))
+    }
+
+    @Test
+    fun backupsWithoutAudioSectionStillRestore() {
+        val legacy = BackupCodec.encode(backup).replace("\"audio\":[],", "")
+        assertTrue(!legacy.contains("\"audio\""))
+        assertEquals(backup, decodeValid(legacy))
+    }
 }

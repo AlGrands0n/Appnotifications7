@@ -96,6 +96,35 @@ interface MomentoDao {
     @Query("DELETE FROM categories WHERE id = :id")
     suspend fun deleteCategory(id: Long)
 
+    // Audio library
+
+    @Query("SELECT * FROM audio_assets ORDER BY category, displayName COLLATE NOCASE")
+    fun observeAudio(): Flow<List<AudioAssetEntity>>
+
+    @Query("SELECT * FROM audio_assets")
+    suspend fun allAudio(): List<AudioAssetEntity>
+
+    @Query("SELECT * FROM audio_assets WHERE id = :id")
+    suspend fun getAudio(id: Long): AudioAssetEntity?
+
+    @Insert
+    suspend fun insertAudio(entity: AudioAssetEntity): Long
+
+    @Query("UPDATE audio_assets SET displayName = :name WHERE id = :id")
+    suspend fun renameAudio(id: Long, name: String)
+
+    @Query("UPDATE audio_assets SET category = :category WHERE id = :id")
+    suspend fun setAudioCategory(id: Long, category: String)
+
+    @Query("UPDATE reminders SET audioId = NULL, updatedAt = :now WHERE audioId = :audioId")
+    suspend fun detachAudio(audioId: Long, now: Long)
+
+    @Query("DELETE FROM audio_assets WHERE id = :id")
+    suspend fun deleteAudio(id: Long)
+
+    @Query("DELETE FROM audio_assets")
+    suspend fun deleteAllAudio()
+
     // Bulk deletes used by backup restore; always run inside one transaction.
 
     @Query("DELETE FROM completions")

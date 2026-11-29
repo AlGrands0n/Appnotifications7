@@ -59,6 +59,8 @@ data class Reminder(
     val status: ReminderStatus = ReminderStatus.ACTIVE,
     val createdAt: Long = 0L,
     val updatedAt: Long = 0L,
+    /** The imported audio asset to play when the alarm fires, or null for the default sound. */
+    val audioId: Long? = null,
 )
 
 data class Category(
@@ -67,4 +69,33 @@ data class Category(
     val nameKey: String? = null,
     val colorArgb: Int,
     val sortOrder: Int = 0,
+)
+
+/**
+ * Library categories for imported sounds. The app ships no audio files of its
+ * own, so these group the sounds the user imports.
+ */
+enum class AudioCategory {
+    CLASSICAL,
+    RELAXING,
+    NATURE,
+    ELECTRONIC,
+    MOTIVATIONAL,
+    TRADITIONAL,
+    GENTLE,
+    CUSTOM,
+}
+
+/**
+ * An audio file the user imported. [uri] is a persistable content URI; the
+ * app never stores a temporary file path.
+ */
+data class AudioAsset(
+    val id: Long = 0L,
+    val displayName: String,
+    val uri: String,
+    val mimeType: String,
+    val durationMs: Long,
+    val category: AudioCategory = AudioCategory.CUSTOM,
+    val createdAt: Long = 0L,
 )

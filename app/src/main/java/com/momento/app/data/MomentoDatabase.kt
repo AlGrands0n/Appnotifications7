@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.momento.app.domain.Palette
 
@@ -27,8 +28,9 @@ private val DEFAULT_CATEGORIES: List<Pair<String, Int>> = listOf(
         CategoryEntity::class,
         CompletionEntity::class,
         ExclusionEntity::class,
+        AudioAssetEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 abstract class MomentoDatabase : RoomDatabase() {
@@ -38,8 +40,26 @@ abstract class MomentoDatabase : RoomDatabase() {
     companion object {
         private const val DB_NAME = "momento.db"
 
+        /** Adds the audio library table and the reminder's audio reference. Existing rows are kept. */
+        val MIGRATION_1_2: Migration = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `audio_assets` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`displayName` TEXT NOT NULL, " +
+                        "`uri` TEXT NOT NULL, " +
+                        "`mimeType` TEXT NOT NULL, " +
+                        "`durationMs` INTEGER NOT NULL, " +
+                        "`category` TEXT NOT NULL, " +
+                        "`createdAt` INTEGER NOT NULL)",
+                )
+                db.execSQL("ALTER TABLE `reminders` ADD COLUMN `audioId` INTEGER")
+            }
+        }
+
         fun build(context: Context): MomentoDatabase =
             Room.databaseBuilder(context, MomentoDatabase::class.java, DB_NAME)
+                .addMigrations(MIGRATION_1_2)
                 .addCallback(SeedCallback)
                 .build()
     }

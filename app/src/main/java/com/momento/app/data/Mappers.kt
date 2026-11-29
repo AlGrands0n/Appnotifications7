@@ -1,5 +1,7 @@
 package com.momento.app.data
 
+import com.momento.app.domain.AudioAsset
+import com.momento.app.domain.AudioCategory
 import com.momento.app.domain.Category
 import com.momento.app.domain.Priority
 import com.momento.app.domain.Recurrence
@@ -37,6 +39,7 @@ fun ReminderEntity.toDomain(): Reminder = Reminder(
     status = ReminderStatus.valueOf(status),
     createdAt = createdAt,
     updatedAt = updatedAt,
+    audioId = audioId,
 )
 
 fun Reminder.toEntity(): ReminderEntity = ReminderEntity(
@@ -61,6 +64,7 @@ fun Reminder.toEntity(): ReminderEntity = ReminderEntity(
     status = status.name,
     createdAt = createdAt,
     updatedAt = updatedAt,
+    audioId = audioId,
 )
 
 fun CategoryEntity.toDomain(): Category = Category(
@@ -77,6 +81,26 @@ fun Category.toEntity(): CategoryEntity = CategoryEntity(
     nameKey = nameKey,
     colorArgb = colorArgb,
     sortOrder = sortOrder,
+)
+
+fun AudioAssetEntity.toDomain(): AudioAsset = AudioAsset(
+    id = id,
+    displayName = displayName,
+    uri = uri,
+    mimeType = mimeType,
+    durationMs = durationMs,
+    category = runCatching { AudioCategory.valueOf(category) }.getOrDefault(AudioCategory.CUSTOM),
+    createdAt = createdAt,
+)
+
+fun AudioAsset.toEntity(): AudioAssetEntity = AudioAssetEntity(
+    id = id,
+    displayName = displayName,
+    uri = uri,
+    mimeType = mimeType,
+    durationMs = durationMs,
+    category = category.name,
+    createdAt = createdAt,
 )
 
 /** Bit 0 is Monday, bit 6 is Sunday. */

@@ -18,6 +18,8 @@ data class BackupData(
     val reminders: List<Reminder>,
     val completions: List<CompletionRecord>,
     val exclusions: List<ExclusionRecord>,
+    /** Imported sounds. Older backups have none, so this defaults to empty. */
+    val audioAssets: List<AudioAsset> = emptyList(),
 )
 
 sealed interface BackupParseResult {
@@ -47,6 +49,7 @@ object BackupCodec {
             "format" to FORMAT,
             "version" to VERSION,
             "exportedAt" to data.exportedAt,
+            "audio" to data.audioAssets.map { it.toJson() },
             "categories" to data.categories.map { it.toJson() },
             "reminders" to data.reminders.map { it.toJson() },
             "completions" to data.completions.map {
@@ -89,6 +92,7 @@ object BackupCodec {
         val reminders = parseAll(top, "reminders", problems) { i, raw -> parseReminder(i, raw) }
         val completions = parseAll(top, "completions", problems) { i, raw -> parseCompletion(i, raw) }
         val exclusions = parseAll(top, "exclusions", problems) { i, raw -> parseExclusion(i, raw) }
+        val audioAssets = parseOptionalAll(top, "audio", problems) { i, raw -> parseAudio(i, raw) }
         if (problems.isNotEmpty()) return invalid(problems)
 
         // Cross-checks: references must resolve and ids must be unique, or a restore would break.
@@ -97,10 +101,15 @@ object BackupCodec {
         reportDuplicates(reminders.map { it.id }, "reminder id", problems)
         reportDuplicates(completions.map { it.reminderId to it.epochDay }, "completion", problems)
         reportDuplicates(exclusions.map { it.reminderId to it.epochDay }, "exclusion", problems)
+        reportDuplicates(audioAssets.map { it.id }, "audio id", problems)
 
         val categoryIds = categories.map { it.id }.toSet()
         reminders.filter { it.categoryId !in categoryIds }.forEach {
             problems.add("Reminder ${it.id} uses category ${it.categoryId}, which is not in the backup.")
+        }
+        val audioIds = audioAssets.map { it.id }.toSet()
+        reminders.filter { r -> r.audioId != null && r.audioId !in audioIds }.forEach {
+            problems.add("Reminder ${it.id} uses audio ${it.audioId}, which is not in the backup.")
         }
         val reminderIds = reminders.map { it.id }.toSet()
         completions.filter { it.reminderId !in reminderIds }.forEach {
@@ -118,6 +127,7 @@ object BackupCodec {
                 reminders = reminders,
                 completions = completions,
                 exclusions = exclusions,
+                audioAssets = audioAssets,
             ),
         )
     }
@@ -200,6 +210,7 @@ object BackupCodec {
             status = f.enumField("status", ReminderStatus.values()),
             createdAt = f.long("createdAt"),
             updatedAt = f.long("updatedAt"),
+            audioId = f.optPositiveLong("audioId"),
         )
     }
 
@@ -220,6 +231,30 @@ object BackupCodec {
         )
     }
 
+    /** Like [parseAll], but a missing section counts as empty. Used for sections added after version 1. */
+    private fun <T> parseOptionalAll(
+        top: Fields,
+        key: String,
+        problems: MutableList<String>,
+        parseItem: (index: Int, raw: Any?) -> T,
+    ): List<T> {
+        if (top.optList(key) == null) return emptyList()
+        return parseAll(top, key, problems, parseItem)
+    }
+
+    private fun parseAudio(index: Int, raw: Any?): AudioAsset {
+        val f = Fields.of("audio[$index]", raw)
+        return AudioAsset(
+            id = f.positiveLong("id"),
+            displayName = f.text("displayName"),
+            uri = f.text("uri"),
+            mimeType = f.str("mimeType"),
+            durationMs = f.long("durationMs").also { if (it < 0) f.fail("durationMs", "a whole number of at least 0") },
+            category = f.enumField("category", AudioCategory.values()),
+            createdAt = f.long("createdAt"),
+        )
+    }
+
     private fun invalid(problem: String): BackupParseResult.Invalid = invalid(listOf(problem))
 
     private fun invalid(problems: List<String>): BackupParseResult.Invalid {
@@ -229,6 +264,16 @@ object BackupCodec {
             if (hidden > 0) shown + "...and $hidden more problems." else shown,
         )
     }
+
+    private fun AudioAsset.toJson(): Map<String, Any?> = linkedMapOf(
+        "id" to id,
+        "displayName" to displayName,
+        "uri" to uri,
+        "mimeType" to mimeType,
+        "durationMs" to durationMs,
+        "category" to category.name,
+        "createdAt" to createdAt,
+    )
 
     private fun Category.toJson(): Map<String, Any?> = linkedMapOf(
         "id" to id,
@@ -257,6 +302,7 @@ object BackupCodec {
             "untilDate" to recurrence.untilDate?.toString(),
             "count" to recurrence.count,
         ),
+        "audioId" to audioId,
         "alertOffsetsMinutes" to alertOffsetsMinutes,
         "isPaused" to isPaused,
         "status" to status.name,
@@ -319,6 +365,12 @@ object BackupCodec {
         }
 
         fun list(key: String): List<*> = map[key] as? List<*> ?: fail(key, "a list")
+
+        /** Null when the key is absent or null; otherwise must be a list. */
+        fun optList(key: String): List<*>? = if (map[key] == null) null else list(key)
+
+        /** Null when the key is absent or null; otherwise a positive whole number. */
+        fun optPositiveLong(key: String): Long? = if (map[key] == null) null else positiveLong(key)
 
         fun obj(key: String): Fields {
             val nested = map[key] as? Map<*, *> ?: fail(key, "an object")

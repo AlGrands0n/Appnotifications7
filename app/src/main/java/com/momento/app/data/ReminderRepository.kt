@@ -3,6 +3,8 @@ package com.momento.app.data
 import androidx.room.withTransaction
 import com.momento.app.alarm.AlarmScheduler
 import com.momento.app.alarm.Notifier
+import com.momento.app.domain.AudioAsset
+import com.momento.app.domain.AudioCategory
 import com.momento.app.domain.BackupData
 import com.momento.app.domain.Category
 import com.momento.app.domain.CompletionRecord
@@ -187,6 +189,33 @@ class ReminderRepository(
         dao.deleteCategory(id)
     }
 
+    // Audio library
+
+    val audio: Flow<List<AudioAsset>> =
+        dao.observeAudio().map { rows -> rows.map { it.toDomain() } }
+
+    suspend fun loadAudio(id: Long): AudioAsset? = dao.getAudio(id)?.toDomain()
+
+    /** Stores a sound the user picked. The URI must already hold a persisted read permission. */
+    suspend fun importAudio(asset: AudioAsset): Long =
+        dao.insertAudio(asset.copy(id = 0L, createdAt = System.currentTimeMillis()).toEntity())
+
+    suspend fun renameAudio(id: Long, name: String) {
+        dao.renameAudio(id, name.trim())
+    }
+
+    suspend fun setAudioCategory(id: Long, category: AudioCategory) {
+        dao.setAudioCategory(id, category.name)
+    }
+
+    /** Deletes a sound and removes it from every reminder that used it, in one transaction. */
+    suspend fun deleteAudio(id: Long) {
+        database.withTransaction {
+            dao.detachAudio(id, System.currentTimeMillis())
+            dao.deleteAudio(id)
+        }
+    }
+
     /** Reads everything a backup contains in one consistent snapshot. */
     suspend fun createBackup(exportedAt: Long): BackupData = database.withTransaction {
         BackupData(
@@ -196,6 +225,7 @@ class ReminderRepository(
             completions = dao.allCompletions().map {
                 CompletionRecord(reminderId = it.reminderId, epochDay = it.epochDay, completedAt = it.completedAt)
             },
+            audioAssets = dao.allAudio().map { it.toDomain() },
             exclusions = dao.allExclusions().map {
                 ExclusionRecord(reminderId = it.reminderId, epochDay = it.epochDay)
             },
@@ -213,7 +243,9 @@ class ReminderRepository(
             dao.deleteAllCompletions()
             dao.deleteAllExclusions()
             dao.deleteAllReminders()
+            dao.deleteAllAudio()
             dao.deleteAllCategories()
+            backup.audioAssets.forEach { dao.insertAudio(it.toEntity()) }
             backup.categories.forEach { dao.insertCategory(it.toEntity()) }
             backup.reminders.forEach { dao.insertReminder(it.toEntity()) }
             backup.completions.forEach {
@@ -233,6 +265,17 @@ class ReminderRepository(
      */
     suspend fun importAsNew(backup: BackupData): ImportSummary {
         val (summary, newReminderIds) = database.withTransaction {
+            // Audio is matched by URI, so importing the same file twice stores it once.
+            val knownAudio = dao.allAudio().toMutableList()
+            val audioIds = HashMap<Long, Long>()
+            backup.audioAssets.forEach { incoming ->
+                val existing = knownAudio.firstOrNull { it.uri == incoming.uri }
+                audioIds[incoming.id] = existing?.id
+                    ?: dao.insertAudio(incoming.copy(id = 0L).toEntity()).also { newId ->
+                        knownAudio += incoming.copy(id = newId).toEntity()
+                    }
+            }
+
             val known = dao.allCategories().toMutableList()
             var nextOrder = (known.maxOfOrNull { it.sortOrder } ?: 0) + 1
             var categoriesCreated = 0
@@ -265,8 +308,9 @@ class ReminderRepository(
             backup.reminders.forEach { incoming ->
                 // Validation guarantees every reminder names a category in the backup.
                 val categoryId = checkNotNull(categoryIds[incoming.categoryId])
+                val audioId = incoming.audioId?.let { audioIds[it] }
                 reminderIds[incoming.id] = dao.insertReminder(
-                    incoming.copy(id = 0L, categoryId = categoryId).toEntity(),
+                    incoming.copy(id = 0L, categoryId = categoryId, audioId = audioId).toEntity(),
                 )
             }
             val completions = backup.completions.filter { reminderIds.containsKey(it.reminderId) }

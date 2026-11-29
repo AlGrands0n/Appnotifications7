@@ -45,6 +45,20 @@ data class ReminderEntity(
     val status: String,
     val createdAt: Long,
     val updatedAt: Long,
+    /** Added in schema version 2. Null means the default alarm sound. */
+    val audioId: Long? = null,
+)
+
+/** An imported audio file. Added in schema version 2. */
+@Entity(tableName = "audio_assets")
+data class AudioAssetEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val displayName: String,
+    val uri: String,
+    val mimeType: String,
+    val durationMs: Long,
+    val category: String,
+    val createdAt: Long,
 )
 
 /** A completed occurrence, identified by the reminder and the occurrence's epoch day. */
