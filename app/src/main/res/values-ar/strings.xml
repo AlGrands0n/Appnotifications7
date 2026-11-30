@@ -241,7 +241,6 @@
 
     <!-- Navigation and common actions -->
     <string name="nav_about">حول التطبيق</string>
-    <string name="nav_audio">مكتبة الصوت</string>
     <string name="action_next">التالي</string>
     <string name="action_move_up">نقل لأعلى</string>
     <string name="action_move_down">نقل لأسفل</string>
@@ -254,28 +253,6 @@
     <string name="about_made_with">صُنع بحب بواسطة Algrandson 🤍</string>
 
     <!-- Audio library and playback -->
-    <string name="audio_all">الكل</string>
-    <string name="audio_cat_classical">كلاسيكي</string>
-    <string name="audio_cat_custom">مخصص</string>
-    <string name="audio_cat_electronic">إلكتروني</string>
-    <string name="audio_cat_gentle">هادئ</string>
-    <string name="audio_cat_motivational">تحفيزي</string>
-    <string name="audio_cat_nature">الطبيعة</string>
-    <string name="audio_cat_relaxing">استرخاء</string>
-    <string name="audio_cat_traditional">تراثي</string>
-    <string name="audio_category_title">الفئة</string>
-    <string name="audio_delete_body">سيُحذف “%1$s” من المكتبة، وتعود التذكيرات التي تستخدمه إلى الصوت الافتراضي.</string>
-    <string name="audio_delete_title">حذف هذا الصوت؟</string>
-    <string name="audio_duplicate">هذا الملف موجود في المكتبة بالفعل.</string>
-    <string name="audio_empty_body">استورد ملف صوت لاستخدامه كنغمة للتذكير.</string>
-    <string name="audio_empty_title">لا توجد أصوات بعد</string>
-    <string name="audio_import">استيراد صوت</string>
-    <string name="audio_imported">تم استيراد الصوت</string>
-    <string name="audio_missing">ملف الصوت غير موجود.</string>
-    <string name="audio_name_label">الاسم</string>
-    <string name="audio_preview">معاينة</string>
-    <string name="audio_rename">إعادة تسمية</string>
-    <string name="audio_stop">إيقاف</string>
     <string name="audio_unsupported">نوع هذا الملف غير مدعوم.</string>
 
     <!-- Calendar -->
@@ -410,6 +387,6 @@
 
     <!-- Reminder sound in the editor -->
     <string name="editor_sound_label">الصوت</string>
-    <string name="editor_sound_default">صوت المنبه الافتراضي</string>
-    <string name="editor_sound_none">استورد ملفات صوت من مكتبة الصوت لاختيار صوتك هنا.</string>
+    <string name="editor_sound_pick">اختر صوتاً من هاتفك</string>
+    <string name="editor_sound_clear">استخدام الصوت الافتراضي للمنبه</string>
 </resources>

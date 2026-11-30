@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Archive
@@ -15,7 +17,6 @@ import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PriorityHigh
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.Settings
@@ -26,6 +27,7 @@ import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.NavigationDrawerItemDefaults
@@ -53,7 +55,6 @@ import com.momento.app.R
 import com.momento.app.ui.MomentoViewModel
 import com.momento.app.ui.lock.LockScreen
 import com.momento.app.ui.screens.AboutScreen
-import com.momento.app.ui.screens.AudioLibraryScreen
 import com.momento.app.ui.screens.CalendarScreen
 import com.momento.app.ui.screens.CategoriesScreen
 import com.momento.app.ui.screens.DashboardScreen
@@ -73,7 +74,6 @@ object Routes {
     const val LIST = "list/{kind}/{categoryId}"
     const val CALENDAR = "calendar"
     const val CATEGORIES = "categories"
-    const val AUDIO = "audio"
     const val STATISTICS = "statistics"
     const val SETTINGS = "settings"
     const val ABOUT = "about"
@@ -106,7 +106,7 @@ private class DrawerEntry(
     val key: String,
 )
 
-/** The 17 drawer entries, in the order of the master brief. */
+/** Drawer entries in the order of the master brief. About is pinned at the bottom of the drawer instead. */
 private val drawerEntries = listOf(
     DrawerEntry(R.string.nav_dashboard, Icons.Filled.Dashboard, Routes.DASHBOARD, Routes.DASHBOARD),
     DrawerEntry(R.string.nav_all, Icons.AutoMirrored.Filled.List, Routes.list(ListKind.ALL), "list/ALL"),
@@ -119,12 +119,10 @@ private val drawerEntries = listOf(
     DrawerEntry(R.string.nav_completed, Icons.Filled.CheckCircle, Routes.list(ListKind.COMPLETED), "list/COMPLETED"),
     DrawerEntry(R.string.nav_overdue, Icons.Filled.Warning, Routes.list(ListKind.OVERDUE), "list/OVERDUE"),
     DrawerEntry(R.string.nav_categories, Icons.Filled.Category, Routes.CATEGORIES, Routes.CATEGORIES),
-    DrawerEntry(R.string.nav_audio, Icons.Filled.MusicNote, Routes.AUDIO, Routes.AUDIO),
     DrawerEntry(R.string.nav_archive, Icons.Filled.Archive, Routes.list(ListKind.ARCHIVE), "list/ARCHIVE"),
     DrawerEntry(R.string.nav_trash, Icons.Filled.Delete, Routes.list(ListKind.TRASH), "list/TRASH"),
     DrawerEntry(R.string.nav_statistics, Icons.Filled.BarChart, Routes.STATISTICS, Routes.STATISTICS),
     DrawerEntry(R.string.nav_settings, Icons.Filled.Settings, Routes.SETTINGS, Routes.SETTINGS),
-    DrawerEntry(R.string.nav_about, Icons.Filled.Info, Routes.ABOUT, Routes.ABOUT),
 )
 
 @Composable
@@ -164,6 +162,15 @@ fun AppRoot(
         }
     }
 
+    // Used by the drawer: closes it, then opens the chosen screen.
+    val navigateFromDrawer: (String) -> Unit = { route ->
+        scope.launch { drawerState.close() }
+        navController.navigate(route) {
+            popUpTo(Routes.DASHBOARD) { inclusive = false }
+            launchSingleTop = true
+        }
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         CrashReportHost()
         ModalNavigationDrawer(
@@ -184,21 +191,30 @@ fun AppRoot(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    drawerEntries.forEach { entry ->
-                        NavigationDrawerItem(
-                            label = { Text(stringResource(entry.labelRes)) },
-                            icon = { Icon(entry.icon, contentDescription = null) },
-                            selected = currentKey == entry.key,
-                            onClick = {
-                                scope.launch { drawerState.close() }
-                                navController.navigate(entry.route) {
-                                    popUpTo(Routes.DASHBOARD) { inclusive = false }
-                                    launchSingleTop = true
-                                }
-                            },
-                            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
-                        )
+                    // The entries scroll on a short screen; About stays pinned below them so it is always reachable.
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState()),
+                    ) {
+                        drawerEntries.forEach { entry ->
+                            NavigationDrawerItem(
+                                label = { Text(stringResource(entry.labelRes)) },
+                                icon = { Icon(entry.icon, contentDescription = null) },
+                                selected = currentKey == entry.key,
+                                onClick = { navigateFromDrawer(entry.route) },
+                                modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
+                            )
+                        }
                     }
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 28.dp))
+                    NavigationDrawerItem(
+                        label = { Text(stringResource(R.string.nav_about)) },
+                        icon = { Icon(Icons.Filled.Info, contentDescription = null) },
+                        selected = currentKey == Routes.ABOUT,
+                        onClick = { navigateFromDrawer(Routes.ABOUT) },
+                        modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
+                    )
                 }
             },
         ) {
@@ -267,10 +283,6 @@ fun AppRoot(
                     )
                 }
 
-                composable(Routes.AUDIO) {
-                    AudioLibraryScreen(vm = vm, onMenu = openDrawer)
-                }
-
                 composable(Routes.STATISTICS) {
                     StatisticsScreen(vm = vm, onMenu = openDrawer)
                 }
@@ -279,7 +291,6 @@ fun AppRoot(
                     SettingsScreen(
                         vm = vm,
                         onMenu = openDrawer,
-                        onOpenAudio = { navController.navigate(Routes.AUDIO) },
                         onOpenAbout = { navController.navigate(Routes.ABOUT) },
                     )
                 }

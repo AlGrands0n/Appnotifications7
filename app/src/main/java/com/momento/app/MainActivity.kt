@@ -15,6 +15,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.momento.app.settings.LocaleHelper
 import com.momento.app.settings.ThemeMode
 import com.momento.app.ui.MomentoViewModel
+import com.momento.app.ui.components.PhoneSoundPicker
 import com.momento.app.ui.navigation.AppRoot
 import com.momento.app.ui.theme.MomentoTheme
 
@@ -65,6 +66,13 @@ class MainActivity : FragmentActivity() {
         super.onStop()
         // Leaving the app locks it when a PIN is set. A rotation also stops the activity, so skip that case.
         if (!isChangingConfigurations) appViewModel.lockIfPinSet()
+    }
+
+    /** Passes the sound file picked from the phone back to the editor that asked for it. */
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == PhoneSoundPicker.REQUEST_CODE) PhoneSoundPicker.deliver(resultCode, data)
     }
 
     override fun onNewIntent(intent: Intent) {

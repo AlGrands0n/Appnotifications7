@@ -95,7 +95,6 @@ private enum class PinDialog { SET, CHANGE, REMOVE }
 fun SettingsScreen(
     vm: MomentoViewModel,
     onMenu: () -> Unit,
-    onOpenAudio: () -> Unit,
     onOpenAbout: () -> Unit,
 ) {
     val prefs by vm.settings.collectAsState()
@@ -639,7 +638,6 @@ fun SettingsScreen(
 
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onOpenAudio) { Text(stringResource(R.string.nav_audio)) }
                     OutlinedButton(onClick = onOpenAbout) { Text(stringResource(R.string.nav_about)) }
                 }
             }

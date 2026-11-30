@@ -5,6 +5,9 @@ package com.momento.app.ui.screens
 import android.text.format.DateFormat
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,12 +28,12 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -41,6 +44,7 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -50,10 +54,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.momento.app.R
+import com.momento.app.data.AudioFiles
 import com.momento.app.domain.AudioAsset
 import com.momento.app.domain.Category
 import com.momento.app.domain.MAX_ALERTS
@@ -69,6 +77,7 @@ import com.momento.app.ui.components.MomentoTopBar
 import com.momento.app.ui.components.categoryName
 import com.momento.app.ui.components.currentLocale
 import com.momento.app.ui.components.priorityLabelRes
+import com.momento.app.ui.components.rememberPhoneSoundPicker
 import com.momento.app.ui.format.Fmt
 import java.time.DayOfWeek
 import java.time.Instant
@@ -128,6 +137,7 @@ fun EditorScreen(
                 initial = draft,
                 categories = categories,
                 audios = audioAssets,
+                importSound = { asset -> vm.importAudio(asset) },
                 modifier = Modifier.fillMaxSize().padding(innerPadding),
                 onSave = { reminder -> vm.saveReminder(reminder, onBack) },
             )
@@ -153,6 +163,7 @@ private fun EditorForm(
     initial: Reminder,
     categories: List<Category>,
     audios: List<AudioAsset>,
+    importSound: suspend (AudioAsset) -> Long,
     modifier: Modifier,
     onSave: (Reminder) -> Unit,
 ) {
@@ -185,7 +196,25 @@ private fun EditorForm(
     var offsets by remember { mutableStateOf(initial.alertOffsetsMinutes.toSet()) }
     // Null means the default alarm sound. A chosen audio asset is played by the alarm screen.
     var audioId by remember { mutableStateOf(initial.audioId) }
-    var soundMenuOpen by remember { mutableStateOf(false) }
+
+    // The sound is picked from the phone for this reminder. The file is kept in the app's sound table.
+    val importScope = rememberCoroutineScope()
+    suspend fun attachPhoneSound(uri: Uri) {
+        runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        val asset = runCatching { withContext(Dispatchers.IO) { AudioFiles.describe(context, uri) } }.getOrNull()
+        if (asset == null) {
+            Toast.makeText(context, context.getString(R.string.audio_unsupported), Toast.LENGTH_LONG).show()
+            return
+        }
+        // The same file picked again reuses its entry instead of adding a duplicate.
+        audioId = audios.firstOrNull { it.uri == asset.uri }?.id ?: importSound(asset)
+    }
+    val pickSound = rememberPhoneSoundPicker(
+        onPicked = { uri -> importScope.launch { attachPhoneSound(uri) } },
+        onFailed = { reason ->
+            Toast.makeText(context, context.getString(R.string.audio_picker_failed, reason), Toast.LENGTH_LONG).show()
+        },
+    )
 
     var showTitleError by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
@@ -382,36 +411,14 @@ private fun EditorForm(
         }
 
         SectionLabel(stringResource(R.string.editor_sound_label))
-        Box {
-            val selectedName = audios.firstOrNull { it.id == audioId }?.displayName
-            OutlinedButton(onClick = { soundMenuOpen = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(selectedName ?: stringResource(R.string.editor_sound_default))
-            }
-            DropdownMenu(expanded = soundMenuOpen, onDismissRequest = { soundMenuOpen = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.editor_sound_default)) },
-                    onClick = {
-                        audioId = null
-                        soundMenuOpen = false
-                    },
-                )
-                audios.forEach { asset ->
-                    DropdownMenuItem(
-                        text = { Text(asset.displayName) },
-                        onClick = {
-                            audioId = asset.id
-                            soundMenuOpen = false
-                        },
-                    )
-                }
-            }
+        val selectedName = audios.firstOrNull { it.id == audioId }?.displayName
+        OutlinedButton(onClick = pickSound, modifier = Modifier.fillMaxWidth()) {
+            Text(selectedName ?: stringResource(R.string.editor_sound_pick))
         }
-        if (audios.isEmpty()) {
-            Text(
-                text = stringResource(R.string.editor_sound_none),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        if (audioId != null) {
+            TextButton(onClick = { audioId = null }) {
+                Text(stringResource(R.string.editor_sound_clear))
+            }
         }
 
         Spacer(Modifier.height(8.dp))

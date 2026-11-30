@@ -241,7 +241,6 @@
 
     <!-- Navigation and common actions -->
     <string name="nav_about">About</string>
-    <string name="nav_audio">Audio library</string>
     <string name="action_next">Next</string>
     <string name="action_move_up">Move up</string>
     <string name="action_move_down">Move down</string>
@@ -254,28 +253,6 @@
     <string name="about_made_with">Made with love by Algrandson 🤍</string>
 
     <!-- Audio library and playback -->
-    <string name="audio_all">All</string>
-    <string name="audio_cat_classical">Classical</string>
-    <string name="audio_cat_custom">Custom</string>
-    <string name="audio_cat_electronic">Electronic</string>
-    <string name="audio_cat_gentle">Gentle</string>
-    <string name="audio_cat_motivational">Motivational</string>
-    <string name="audio_cat_nature">Nature</string>
-    <string name="audio_cat_relaxing">Relaxing</string>
-    <string name="audio_cat_traditional">Traditional</string>
-    <string name="audio_category_title">Category</string>
-    <string name="audio_delete_body">“%1$s” will be removed from the library. Reminders that use it go back to the default sound.</string>
-    <string name="audio_delete_title">Delete this audio?</string>
-    <string name="audio_duplicate">This file is already in the library.</string>
-    <string name="audio_empty_body">Import an audio file to use it as a reminder sound.</string>
-    <string name="audio_empty_title">No audio yet</string>
-    <string name="audio_import">Import audio</string>
-    <string name="audio_imported">Audio imported</string>
-    <string name="audio_missing">The audio file is missing.</string>
-    <string name="audio_name_label">Name</string>
-    <string name="audio_preview">Preview</string>
-    <string name="audio_rename">Rename</string>
-    <string name="audio_stop">Stop</string>
     <string name="audio_unsupported">This file type is not supported.</string>
 
     <!-- Calendar -->
@@ -410,6 +387,6 @@
 
     <!-- Reminder sound in the editor -->
     <string name="editor_sound_label">Sound</string>
-    <string name="editor_sound_default">Default alarm sound</string>
-    <string name="editor_sound_none">Import audio files in the Audio library to choose your own sound here.</string>
+    <string name="editor_sound_pick">Choose a sound from your phone</string>
+    <string name="editor_sound_clear">Use the default alarm sound</string>
 </resources>
