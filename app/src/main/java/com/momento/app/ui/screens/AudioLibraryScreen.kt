@@ -102,8 +102,8 @@ fun AudioLibraryScreen(
         onDispose { playback.stop() }
     }
 
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri == null) return@rememberLauncherForActivityResult
+    // Adds one picked sound to the library. Used by both pickers below.
+    fun importPicked(uri: Uri) {
         scope.launch {
             runCatching {
                 context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -120,6 +120,15 @@ fun AudioLibraryScreen(
             }
         }
     }
+
+    // The document picker is tried first. Some phones cannot open it, so the generic picker is the fallback.
+    val openPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) importPicked(uri)
+    }
+    val fallbackPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null) importPicked(uri)
+    }
+    val audioMimeTypes = arrayOf("audio/*", "application/ogg")
 
     fun togglePreview(asset: AudioAsset) {
         if (previewing == asset.id) {
@@ -148,8 +157,15 @@ fun AudioLibraryScreen(
         },
         floatingActionButton = {
             FloatingActionButton(onClick = {
-                runCatching { picker.launch(arrayOf("audio/*", "application/ogg")) }
-                    .onFailure { scope.launch { snackbar.showSnackbar(unsupportedMessage) } }
+                val openFailure = runCatching { openPicker.launch(audioMimeTypes) }.exceptionOrNull()
+                if (openFailure != null) {
+                    // Only a failure of both pickers is reported, with its name so it can be traced.
+                    val fallbackFailure = runCatching { fallbackPicker.launch("audio/*") }.exceptionOrNull()
+                    if (fallbackFailure != null) {
+                        val reason = fallbackFailure.javaClass.simpleName
+                        scope.launch { snackbar.showSnackbar(context.getString(R.string.audio_picker_failed, reason)) }
+                    }
+                }
             }) {
                 Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.audio_import))
             }

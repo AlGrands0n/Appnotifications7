@@ -58,6 +58,7 @@ import com.momento.app.domain.RepeatType
 import com.momento.app.domain.ReminderItem
 import com.momento.app.domain.ReminderStatus
 import com.momento.app.ui.MomentoViewModel
+import com.momento.app.ui.components.CountdownText
 import com.momento.app.ui.components.EmptyState
 import com.momento.app.ui.components.MomentoTopBar
 import com.momento.app.ui.components.PriorityBadge
@@ -67,6 +68,7 @@ import com.momento.app.ui.components.stateLabelRes
 import com.momento.app.ui.format.Fmt
 import com.momento.app.ui.components.categoryKeyRes
 import com.momento.app.ui.components.SectionTitle
+import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.flow.first
 
@@ -173,6 +175,14 @@ fun DetailScreen(
                     FactRow(label = stringResource(R.string.detail_repeat), value = repeatLabel(reminder.recurrence))
                     FactRow(label = stringResource(R.string.detail_alerts), value = alertsText(reminder.alertOffsetsMinutes))
                     FactRow(label = stringResource(R.string.detail_status), value = statusText(item))
+                    item.active
+                        ?.takeIf { item.state == ItemState.PENDING }
+                        ?.let { occurrence ->
+                            CountdownFactRow(
+                                label = stringResource(R.string.detail_time_left),
+                                target = occurrence.instant,
+                            )
+                        }
                     if (item.completedDays.isNotEmpty()) {
                         FactRow(
                             label = stringResource(R.string.detail_completed_count),
@@ -296,6 +306,22 @@ private fun FactRow(label: String, value: String) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(text = value, style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+@Composable
+private fun CountdownFactRow(label: String, target: Instant) {
+    Column {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        CountdownText(
+            target = target,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
     }
 }
 

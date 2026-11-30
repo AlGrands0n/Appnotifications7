@@ -68,6 +68,7 @@ import com.momento.app.domain.Priority
 import com.momento.app.domain.Reminder
 import com.momento.app.domain.ItemState
 import com.momento.app.ui.format.Fmt
+import java.time.Instant
 import java.time.LocalTime
 import java.util.Locale
 import kotlinx.coroutines.delay
@@ -123,6 +124,7 @@ fun ReminderRow(
     trailing: (@Composable () -> Unit)? = null,
     selected: Boolean = false,
     onLongClick: (() -> Unit)? = null,
+    countdownTo: Instant? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val statusColor = when (state) {
@@ -192,6 +194,14 @@ fun ReminderRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (countdownTo != null) {
+                    CountdownText(
+                        target = countdownTo,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = scheme.primary,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
             }
             if (trailing != null) {
                 trailing()

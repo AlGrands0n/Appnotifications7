@@ -46,6 +46,9 @@ fun ItemRow(
         trailing = trailing,
         selected = selected,
         onLongClick = onLongClick,
+        countdownTo = active
+            ?.takeIf { item.state == ItemState.PENDING && !item.reminder.isAllDay }
+            ?.instant,
     )
 }
 
@@ -70,5 +73,6 @@ fun EntryRow(
         done = entry.done,
         onClick = onOpen,
         onToggle = onToggle,
+        countdownTo = if (!entry.done && !entry.reminder.isAllDay) entry.occurrence.instant else null,
     )
 }

@@ -63,6 +63,7 @@ import com.momento.app.domain.Dashboard
 import com.momento.app.domain.ItemState
 import com.momento.app.domain.ReminderItem
 import com.momento.app.ui.MomentoViewModel
+import com.momento.app.ui.components.CountdownText
 import com.momento.app.ui.components.EntryRow
 import com.momento.app.ui.components.ItemRow
 import com.momento.app.ui.components.LiveClock
@@ -73,8 +74,6 @@ import com.momento.app.ui.components.rememberPermissionSnapshot
 import com.momento.app.ui.format.Fmt
 import com.momento.app.ui.theme.DeepBlue
 import com.momento.app.ui.theme.Turquoise
-import java.time.Duration
-import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -178,7 +177,6 @@ fun DashboardScreen(
                     DashboardSection.NEXT_UP -> item(key = "next") {
                         NextUpCard(
                             item = dashboard.nextUp,
-                            now = snapshot.now,
                             locale = locale,
                             onOpen = onOpenReminder,
                         )
@@ -338,7 +336,6 @@ private fun PermissionBanner(onFix: () -> Unit) {
 @Composable
 private fun NextUpCard(
     item: ReminderItem?,
-    now: Instant,
     locale: Locale,
     onOpen: (Long) -> Unit,
 ) {
@@ -378,26 +375,14 @@ private fun NextUpCard(
                     color = scheme.onSecondaryContainer,
                 )
                 Spacer(Modifier.height(8.dp))
-                Text(
-                    text = countdownText(Fmt.remaining(now, active.instant)),
+                CountdownText(
+                    target = active.instant,
                     style = MaterialTheme.typography.titleSmall,
                     color = scheme.primary,
                     fontWeight = FontWeight.SemiBold,
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun countdownText(remaining: Duration?): String {
-    if (remaining == null) return stringResource(R.string.countdown_now)
-    val hours = remaining.toHours()
-    val minutes = remaining.toMinutes() % 60
-    return when {
-        remaining.toDays() > 0 -> stringResource(R.string.countdown_dh, remaining.toDays(), hours % 24)
-        hours > 0 -> stringResource(R.string.countdown_hm, hours, minutes)
-        else -> stringResource(R.string.countdown_m, maxOf(minutes, 1L))
     }
 }
 

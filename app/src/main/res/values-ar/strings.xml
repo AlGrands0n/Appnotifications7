@@ -67,7 +67,6 @@
 
     <!-- Countdown -->
     <string name="countdown_now">الآن</string>
-    <string name="countdown_m">%1$d د</string>
     <string name="countdown_hm">%1$d س %2$d د</string>
     <string name="countdown_dh">%1$d ي %2$d س</string>
 
@@ -251,8 +250,8 @@
     <string name="about_version">الإصدار %1$s</string>
     <string name="about_description">تحتفظ مومنتو بتذكيراتك على هذا الجهاز ولا ترسلها إلى أي مكان.</string>
     <string name="about_privacy">لا يوجد حساب ولا إعلانات ولا صلاحية للإنترنت. تُحفظ النسخ الاحتياطية وملفات التقويم أو تُشارك فقط عندما تختار ذلك.</string>
-    <string name="about_developer">المطوّر: %1$s</string>
-    <string name="about_developer_name">AlGrands0n</string>
+    <string name="about_contact_telegram">تواصل معنا عبر تليجرام</string>
+    <string name="about_made_with">صُنع بحب بواسطة Algrandson 🤍</string>
 
     <!-- Audio library and playback -->
     <string name="audio_all">الكل</string>
@@ -359,6 +358,8 @@
     <string name="onboarding_skip">تخطي</string>
     <string name="onboarding_finish">إنهاء</string>
     <string name="onboarding_granted">مسموح</string>
+    <string name="detail_time_left">الوقت المتبقي</string>
+    <string name="audio_picker_failed">تعذّر فتح منتقي الملفات (%1$s). أعد تشغيل التطبيق وجرّب مرة أخرى.</string>
     <string name="onboarding_not_granted">غير مسموح</string>
 
     <!-- Quick add -->
