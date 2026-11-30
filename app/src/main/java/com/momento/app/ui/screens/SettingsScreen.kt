@@ -626,7 +626,7 @@ fun SettingsScreen(
                     title = stringResource(R.string.perm_fullscreen),
                     granted = permissions.fullScreen,
                     actionLabel = stringResource(R.string.action_fix),
-                    onAction = { Permissions.openSettings(context, Permissions.appDetailsIntent(context)) },
+                    onAction = { Permissions.openSettings(context, Permissions.fullScreenSettingsIntent(context)) },
                 )
             }
             item {

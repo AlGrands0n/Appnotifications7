@@ -353,6 +353,9 @@
     <string name="crash_body">Copy this report and send it to the developer. It stays on this phone only and is not uploaded anywhere.</string>
     <string name="crash_copy">Copy report</string>
     <string name="crash_close">Close</string>
+    <string name="onboarding_allow_fullscreen">Allow full-screen alerts</string>
+    <string name="onboarding_fullscreen_on">Full-screen alerts are allowed, so your own sound plays on the alarm screen.</string>
+    <string name="onboarding_fullscreen_off">Full-screen alerts are off. Without them, a reminder with its own sound uses the default sound.</string>
     <string name="onboarding_skip">Skip</string>
     <string name="onboarding_finish">Finish</string>
     <string name="onboarding_granted">Granted</string>

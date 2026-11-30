@@ -66,6 +66,7 @@ fun OnboardingScreen(
     var notificationsOk by remember { mutableStateOf(Permissions.notificationsGranted(context)) }
     var exactOk by remember { mutableStateOf(Permissions.exactAlarmsAllowed(context)) }
     var batteryOk by remember { mutableStateOf(Permissions.batteryUnrestricted(context)) }
+    var fullScreenOk by remember { mutableStateOf(Permissions.fullScreenAllowed(context)) }
     var pinSet by remember { mutableStateOf(vm.settings.value.isPinSet) }
     var showPinSetup by remember { mutableStateOf(false) }
 
@@ -76,6 +77,7 @@ fun OnboardingScreen(
                 notificationsOk = Permissions.notificationsGranted(context)
                 exactOk = Permissions.exactAlarmsAllowed(context)
                 batteryOk = Permissions.batteryUnrestricted(context)
+                fullScreenOk = Permissions.fullScreenAllowed(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -152,6 +154,11 @@ fun OnboardingScreen(
                         onClick = { Permissions.openSettings(context, Permissions.batterySettingsIntent()) },
                         enabled = !batteryOk,
                     ) { Text(stringResource(R.string.onboarding_allow_battery)) }
+                    StatusLine(fullScreenOk, stringResource(R.string.onboarding_fullscreen_on), stringResource(R.string.onboarding_fullscreen_off))
+                    OutlinedButton(
+                        onClick = { Permissions.openSettings(context, Permissions.fullScreenSettingsIntent(context)) },
+                        enabled = !fullScreenOk,
+                    ) { Text(stringResource(R.string.onboarding_allow_fullscreen)) }
                 }
                 3 -> {
                     StatusLine(pinSet, stringResource(R.string.onboarding_pin_on), stringResource(R.string.onboarding_pin_off))

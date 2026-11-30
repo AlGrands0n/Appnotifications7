@@ -1,6 +1,7 @@
 package com.momento.app.alarm
 
 import android.app.AlarmManager
+import android.app.KeyguardManager
 import android.app.NotificationManager
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -36,6 +37,17 @@ object Permissions {
         Build.VERSION.SDK_INT < 34 ||
             context.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
 
+    /**
+     * True when the system opens the alarm screen for a reminder: the phone is locked or its
+     * screen is off, and full-screen alerts are allowed. Otherwise that screen stays shut.
+     */
+    fun alarmScreenWillOpen(context: Context): Boolean {
+        val power = context.getSystemService(PowerManager::class.java)
+        val keyguard = context.getSystemService(KeyguardManager::class.java)
+        val idle = !power.isInteractive || keyguard.isKeyguardLocked
+        return idle && fullScreenAllowed(context)
+    }
+
     fun exactAlarmSettingsIntent(context: Context): Intent =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
@@ -46,6 +58,11 @@ object Permissions {
 
     fun batterySettingsIntent(): Intent =
         Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+
+    /** Android 14+ lets the user switch full-screen alerts off per app; this opens that switch. */
+    fun fullScreenSettingsIntent(context: Context): Intent =
+        Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT)
+            .setData(Uri.parse("package:${context.packageName}"))
 
     fun appDetailsIntent(context: Context): Intent =
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))

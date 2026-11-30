@@ -48,8 +48,11 @@ class Notifier(private val context: Context) {
         )
         val body = if (reminder.description.isNotBlank()) reminder.description else timeText
         val urgentChannel = reminder.priority >= Priority.HIGH
+        // The alarm screen plays a reminder's own sound, and it opens only when the phone is idle.
+        // In use, the notification must carry a sound itself, or the reminder would be silent.
+        val ownSoundOnAlarmScreen = reminder.audioId != null && Permissions.alarmScreenWillOpen(context)
         val channelId = when {
-            reminder.audioId != null -> Channels.CUSTOM_AUDIO
+            ownSoundOnAlarmScreen -> Channels.CUSTOM_AUDIO
             urgentChannel -> Channels.ALARMS
             else -> Channels.REMINDERS
         }
