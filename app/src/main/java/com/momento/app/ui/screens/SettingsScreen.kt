@@ -598,9 +598,9 @@ fun SettingsScreen(
                     actionLabel = stringResource(R.string.action_fix),
                     onAction = {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            runCatching { requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) }.onFailure { Permissions.openSettings(context, Permissions.appDetailsIntent(context)) }
                         } else {
-                            context.startActivity(Permissions.appDetailsIntent(context))
+                            Permissions.openSettings(context, Permissions.appDetailsIntent(context))
                         }
                     },
                 )
@@ -610,7 +610,7 @@ fun SettingsScreen(
                     title = stringResource(R.string.perm_exact_alarms),
                     granted = permissions.exactAlarms,
                     actionLabel = stringResource(R.string.action_fix),
-                    onAction = { context.startActivity(Permissions.exactAlarmSettingsIntent(context)) },
+                    onAction = { Permissions.openSettings(context, Permissions.exactAlarmSettingsIntent(context)) },
                 )
             }
             item {
@@ -618,7 +618,7 @@ fun SettingsScreen(
                     title = stringResource(R.string.perm_battery),
                     granted = permissions.battery,
                     actionLabel = stringResource(R.string.action_fix),
-                    onAction = { context.startActivity(Permissions.batterySettingsIntent()) },
+                    onAction = { Permissions.openSettings(context, Permissions.batterySettingsIntent()) },
                 )
             }
             item {
@@ -626,7 +626,7 @@ fun SettingsScreen(
                     title = stringResource(R.string.perm_fullscreen),
                     granted = permissions.fullScreen,
                     actionLabel = stringResource(R.string.action_fix),
-                    onAction = { context.startActivity(Permissions.appDetailsIntent(context)) },
+                    onAction = { Permissions.openSettings(context, Permissions.appDetailsIntent(context)) },
                 )
             }
             item {

@@ -29,6 +29,8 @@ class MomentoApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // Installed first, so a crash during start-up is recorded as well.
+        CrashReport.install(this)
         Channels.createAll(this)
         container = AppContainer(this)
         // Alarms survive process death, but re-syncing on start is cheap and idempotent.

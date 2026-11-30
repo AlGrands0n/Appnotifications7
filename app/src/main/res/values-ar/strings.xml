@@ -349,6 +349,10 @@
     <string name="onboarding_pin_on">تم ضبط رمز PIN</string>
     <string name="onboarding_pin_off">لم يُضبط رمز PIN</string>
     <string name="onboarding_set_pin">ضبط رمز PIN</string>
+    <string name="crash_title">توقف التطبيق بشكل غير متوقع</string>
+    <string name="crash_body">انسخ هذا التقرير وأرسله للمطوّر. يبقى على هذا الهاتف فقط ولا يُرفع إلى أي مكان.</string>
+    <string name="crash_copy">نسخ التقرير</string>
+    <string name="crash_close">إغلاق</string>
     <string name="onboarding_skip">تخطي</string>
     <string name="onboarding_finish">إنهاء</string>
     <string name="onboarding_granted">مسموح</string>

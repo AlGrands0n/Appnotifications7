@@ -2,6 +2,7 @@ package com.momento.app.alarm
 
 import android.app.AlarmManager
 import android.app.NotificationManager
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -48,4 +49,21 @@ object Permissions {
 
     fun appDetailsIntent(context: Context): Intent =
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+
+    /**
+     * Opens a settings screen. Some devices have no handler for the exact-alarm or battery
+     * intents, so this falls back to the app's own details page instead of closing the app.
+     */
+    fun openSettings(context: Context, intent: Intent) {
+        if (!tryStart(context, intent)) tryStart(context, appDetailsIntent(context))
+    }
+
+    private fun tryStart(context: Context, intent: Intent): Boolean = try {
+        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    } catch (e: ActivityNotFoundException) {
+        false
+    } catch (e: SecurityException) {
+        false
+    }
 }

@@ -349,6 +349,10 @@
     <string name="onboarding_pin_on">PIN is set</string>
     <string name="onboarding_pin_off">No PIN set</string>
     <string name="onboarding_set_pin">Set a PIN</string>
+    <string name="crash_title">The app stopped unexpectedly</string>
+    <string name="crash_body">Copy this report and send it to the developer. It stays on this phone only and is not uploaded anywhere.</string>
+    <string name="crash_copy">Copy report</string>
+    <string name="crash_close">Close</string>
     <string name="onboarding_skip">Skip</string>
     <string name="onboarding_finish">Finish</string>
     <string name="onboarding_granted">Granted</string>

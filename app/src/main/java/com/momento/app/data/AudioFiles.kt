@@ -16,12 +16,22 @@ object AudioFiles {
     /** Describes [uri], or returns null when the file is not an audio file. */
     fun describe(context: Context, uri: Uri): AudioAsset? {
         val resolver = context.contentResolver
-        val mime = resolver.getType(uri).orEmpty()
+        // Some providers refuse to answer these calls; treat that as "not readable" instead of crashing.
+        val mime = try {
+            resolver.getType(uri).orEmpty()
+        } catch (e: RuntimeException) {
+            ""
+        }
         if (!mime.startsWith("audio/") && mime != "application/ogg") return null
 
-        val fileName = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-            if (cursor.moveToFirst()) cursor.getString(0) else null
-        } ?: uri.lastPathSegment.orEmpty()
+        val queriedName = try {
+            resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            }
+        } catch (e: RuntimeException) {
+            null
+        }
+        val fileName = queriedName ?: uri.lastPathSegment.orEmpty()
         val displayName = fileName.substringBeforeLast('.', fileName).ifBlank { "Audio" }
 
         return AudioAsset(

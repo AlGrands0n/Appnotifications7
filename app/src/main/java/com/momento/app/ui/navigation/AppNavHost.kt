@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavType
+import com.momento.app.ui.components.CrashReportHost
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -164,6 +165,7 @@ fun AppRoot(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
+        CrashReportHost()
         ModalNavigationDrawer(
             drawerState = drawerState,
             gesturesEnabled = drawerEnabled,

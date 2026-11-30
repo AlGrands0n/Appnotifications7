@@ -167,7 +167,7 @@ fun DashboardScreen(
             if (!permissions.essentialsGranted) {
                 item(key = "permissions") {
                     PermissionBanner(onFix = {
-                        context.startActivity(Permissions.exactAlarmSettingsIntent(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        Permissions.openSettings(context, Permissions.exactAlarmSettingsIntent(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     })
                 }
             }

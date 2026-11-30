@@ -133,9 +133,9 @@ fun OnboardingScreen(
                     Button(
                         onClick = {
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                runCatching { requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) }.onFailure { Permissions.openSettings(context, Permissions.appDetailsIntent(context)) }
                             } else {
-                                context.startActivity(Permissions.appDetailsIntent(context))
+                                Permissions.openSettings(context, Permissions.appDetailsIntent(context))
                             }
                         },
                         enabled = !notificationsOk,
@@ -144,12 +144,12 @@ fun OnboardingScreen(
                 2 -> {
                     StatusLine(exactOk, stringResource(R.string.onboarding_exact_on), stringResource(R.string.onboarding_exact_off))
                     OutlinedButton(
-                        onClick = { context.startActivity(Permissions.exactAlarmSettingsIntent(context)) },
+                        onClick = { Permissions.openSettings(context, Permissions.exactAlarmSettingsIntent(context)) },
                         enabled = !exactOk,
                     ) { Text(stringResource(R.string.onboarding_allow_exact)) }
                     StatusLine(batteryOk, stringResource(R.string.onboarding_battery_on), stringResource(R.string.onboarding_battery_off))
                     OutlinedButton(
-                        onClick = { context.startActivity(Permissions.batterySettingsIntent()) },
+                        onClick = { Permissions.openSettings(context, Permissions.batterySettingsIntent()) },
                         enabled = !batteryOk,
                     ) { Text(stringResource(R.string.onboarding_allow_battery)) }
                 }

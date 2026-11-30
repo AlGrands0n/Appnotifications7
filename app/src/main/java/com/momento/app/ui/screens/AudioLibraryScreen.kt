@@ -108,7 +108,8 @@ fun AudioLibraryScreen(
             runCatching {
                 context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            val asset = withContext(Dispatchers.IO) { AudioFiles.describe(context, uri) }
+            // A provider can refuse to describe a file; that shows a message instead of closing the app.
+            val asset = runCatching { withContext(Dispatchers.IO) { AudioFiles.describe(context, uri) } }.getOrNull()
             when {
                 asset == null -> snackbar.showSnackbar(unsupportedMessage)
                 vm.audio.value.any { it.uri == asset.uri } -> snackbar.showSnackbar(duplicateMessage)
@@ -146,7 +147,10 @@ fun AudioLibraryScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { picker.launch(arrayOf("audio/*", "application/ogg")) }) {
+            FloatingActionButton(onClick = {
+                runCatching { picker.launch(arrayOf("audio/*", "application/ogg")) }
+                    .onFailure { scope.launch { snackbar.showSnackbar(unsupportedMessage) } }
+            }) {
                 Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.audio_import))
             }
         },
