@@ -303,6 +303,10 @@
     <string name="dash_section_summary">الملخص اليومي</string>
     <string name="dash_section_week">هذا الأسبوع</string>
     <string name="widget_next_none">لا يوجد شيء مجدول</string>
+    <string name="widget_next_label">التذكير التالي</string>
+    <string name="widget_next_desc">يعرض تذكيرك القادم</string>
+    <string name="widget_quick_add">إضافة سريعة</string>
+    <string name="widget_quick_add_desc">إضافة تذكير بسرعة</string>
 
     <!-- Lock and PIN -->
     <string name="lock_title">مومنتو مقفل</string>

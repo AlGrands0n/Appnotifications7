@@ -303,6 +303,10 @@
     <string name="dash_section_summary">Daily summary</string>
     <string name="dash_section_week">This week</string>
     <string name="widget_next_none">Nothing scheduled</string>
+    <string name="widget_next_label">Next reminder</string>
+    <string name="widget_next_desc">Shows your next reminder</string>
+    <string name="widget_quick_add">Quick add</string>
+    <string name="widget_quick_add_desc">Add a reminder quickly</string>
 
     <!-- Lock and PIN -->
     <string name="lock_title">MOMENTO is locked</string>
