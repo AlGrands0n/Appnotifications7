@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -340,11 +341,12 @@ fun repeatLabel(recurrence: Recurrence): String = when (recurrence.type) {
 @Composable
 fun alertsText(offsets: List<Int>): String {
     if (offsets.isEmpty()) return stringResource(R.string.alert_none)
-    return offsets.sorted().joinToString(" · ") { minutes ->
+    // map is inline, so stringResource (a @Composable call) is allowed inside it; joinToString's lambda is not.
+    return offsets.sorted().map { minutes ->
         if (minutes == 0) {
             stringResource(R.string.alert_at_time)
         } else {
             stringResource(R.string.alert_before_minutes, minutes)
         }
-    }
+    }.joinToString(" · ")
 }
